@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
-<title>Как аудитор проверит поставщиков и подрядчиков</title>
+<title>Аудит готовности к авариям</title>
 <style>
   :root {
     --primary: #1e293b;
@@ -16,6 +16,19 @@
     --accent-d: #1d4ed8;
     --accent-bg: #eff6ff;
     --accent-bd: #bfdbfe;
+    --ok: #166534;
+    --ok-bg: #f0fdf4;
+    --ok-bd: #bbf7d0;
+    --ok-dot: #16a34a;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --warn-bd: #fde68a;
+    --warn-dot: #d97706;
+    --bad: #991b1b;
+    --bad-bg: #fef2f2;
+    --bad-bd: #fecaca;
+    --bad-dot: #dc2626;
+    --amber: #f5b301;
     --r: 10px;
   }
 
@@ -31,326 +44,574 @@
     padding: 14px 12px;
   }
 
-  .container { max-width: 760px; margin: 0 auto; }
+  .container { width: 100%; max-width: 900px; margin: 0 auto; }
 
-  .hint {
-    text-align: center;
-    font-size: 12.5px;
-    color: var(--muted);
-    margin: 0 0 10px 0;
+  .top-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .hint { font-size: 12.5px; color: var(--muted); margin: 0; flex: 1; min-width: 220px; }
+
+  .progress-chip {
+    font-size: 11px; font-weight: 700;
+    color: var(--accent-d); background: var(--accent-bg);
+    border: 1px solid var(--accent-bd); border-radius: 999px;
+    padding: 3px 11px; white-space: nowrap; transition: all 0.25s ease;
   }
+  .progress-chip.full { color: var(--ok); background: var(--ok-bg); border-color: var(--ok-bd); }
 
-  /* Сцена */
-  .scene {
-    position: relative;
-    border: 1px solid var(--border);
-    border-radius: var(--r);
-    overflow: hidden;
-    background: #f2f6fa;
-    margin-bottom: 10px;
-  }
+  /* Обертка сцены и плашек */
+  .scene-wrap { position: relative; margin-bottom: 8px; }
 
-  .scene svg { display: block; width: 100%; height: auto; }
+  .plates { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 
-  .zone {
+  .plate {
     position: absolute;
-    border: 2px dashed var(--accent);
-    border-radius: 12px;
-    background: rgba(37,99,235,0.07);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s ease;
-  }
-
-  .zone.on { opacity: 1; }
-
-  .hotspot {
-    position: absolute;
-    width: 28px;
-    height: 28px;
-    margin: -14px 0 0 -14px;
-    border-radius: 50%;
-    border: 2px solid var(--accent);
-    background: #fff;
-    color: var(--accent-d);
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 800;
+    transform: translate(-50%, -100%) translateY(-24px);
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px 4px 5px;
+    background: rgba(255,255,255,.95);
+    border: 1px solid var(--accent-bd);
+    border-radius: 999px;
+    box-shadow: 0 3px 10px rgba(30,41,59,.18);
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-    box-shadow: 0 2px 8px rgba(30,41,59,.18);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--primary);
+    white-space: nowrap;
+    transition: all 0.18s ease;
+    backdrop-filter: blur(3px);
   }
 
-  .hotspot::before {
-    content: '';
-    position: absolute;
-    inset: -6px;
-    border-radius: 50%;
-    border: 2px solid rgba(37,99,235,.35);
-    animation: pulse 1.8s ease infinite;
-  }
+  .plate:hover { transform: translate(-50%, -100%) translateY(-27px); box-shadow: 0 6px 16px rgba(37,99,235,.28); border-color: var(--accent); }
+  .plate:focus-visible { outline: 2px solid var(--accent-d); outline-offset: 2px; }
 
-  @keyframes pulse {
-    0% { transform: scale(0.8); opacity: 0.9; }
-    70% { transform: scale(1.25); opacity: 0; }
-    100% { transform: scale(1.25); opacity: 0; }
-  }
-
-  .hotspot:hover { transform: scale(1.1); }
-
-  .hotspot.active {
-    background: var(--accent);
-    color: #fff;
-  }
-
-  .hotspot.active::before { animation: none; opacity: 0; }
-
-  /* Карточка пояснения */
-  .detail {
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--accent);
-    border-radius: var(--r);
-    background: var(--accent-bg);
-    padding: 11px 13px;
-    font-size: 12.5px;
-    line-height: 1.55;
-    min-height: 96px;
-    transition: all 0.2s ease;
-  }
-
-  .detail.swap { animation: drop 0.22s ease; }
-
-  @keyframes drop {
-    from { opacity: 0; transform: translateY(-4px); }
-    to { opacity: 1; transform: none; }
-  }
-
-  .detail-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 5px;
-    flex-wrap: wrap;
-  }
-
-  .detail-num {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--accent);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .plate-num {
+    width: 17px; height: 17px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    font-size: 10px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
   }
 
-  .detail-title { font-size: 14px; font-weight: 700; }
+  .plate.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .plate.active .plate-num { background: #fff; color: var(--accent-d); }
+  .plate.done { border-color: var(--ok-bd); }
+  .plate.done .plate-num { background: var(--ok-dot); }
+  .plate.done.active { background: var(--ok-dot); border-color: var(--ok-dot); }
+  .plate.done.active .plate-num { color: var(--ok); }
 
-  .detail p { margin: 0 0 5px 0; }
-  .detail p:last-child { margin-bottom: 0; }
-  .detail strong { color: var(--accent-d); }
-
-  .conclusion {
-    margin-top: 10px;
-    padding: 8px 12px;
-    border: 1px dashed var(--border);
-    border-radius: var(--r);
-    background: #fff;
-    font-size: 12px;
-    line-height: 1.5;
-    color: var(--muted);
-    text-align: center;
+  .scene {
+    position: relative;
+    aspect-ratio: 1280 / 704;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: linear-gradient(160deg, #f2f7fc, #e8f0f8);
+    box-shadow: 0 3px 14px rgba(30,41,59,.08);
   }
+  .scene img.photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.45s ease; }
+  .scene img.photo.on { opacity: 1; }
+  .scene svg.fallback { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
 
-  .conclusion b { color: var(--primary); }
+  .scene-note { display: none; font-size: 11px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-bd); border-radius: 8px; padding: 6px 10px; margin: 0 0 10px 0; line-height: 1.45; }
+  .scene-note.show { display: block; }
 
-  @media (max-width: 560px) {
+  .marker {
+    position: absolute; transform: translate(-50%, -50%);
+    width: 30px; height: 30px; border-radius: 50%;
+    background: #fff; border: 2px solid var(--accent); color: var(--accent-d);
+    font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 10px rgba(30,41,59,.3);
+    transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
+    z-index: 2; animation: pop 0.4s ease backwards;
+  }
+  .marker:nth-of-type(1) { animation-delay: .1s; }
+  .marker:nth-of-type(2) { animation-delay: .22s; }
+  .marker:nth-of-type(3) { animation-delay: .34s; }
+  .marker:nth-of-type(4) { animation-delay: .46s; }
+  @keyframes pop { from { opacity: 0; transform: translate(-50%,-50%) scale(.4); } to { opacity: 1; transform: translate(-50%,-50%) scale(1); } }
+  .marker::before { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid rgba(37,99,235,.4); animation: pulse 1.8s ease infinite; }
+  @keyframes pulse { 0% { transform: scale(.8); opacity: .9; } 70% { transform: scale(1.3); opacity: 0; } 100% { transform: scale(1.3); opacity: 0; } }
+  .marker:hover { box-shadow: 0 4px 16px rgba(37,99,235,.4); }
+  .marker:focus-visible { outline: 2px solid var(--accent-d); outline-offset: 3px; }
+  .marker.active { background: var(--accent); color: #fff; }
+  .marker.active::before { animation: none; opacity: 0; }
+  .marker.done { border-color: var(--ok); color: var(--ok); }
+  .marker.done::before { border-color: rgba(22,101,52,.35); }
+  .marker.done.active { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+  .detail { border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--r); background: var(--gray); padding: 12px 14px; font-size: 12.5px; line-height: 1.55; min-height: 96px; }
+  .detail.swap { animation: drop 0.25s ease; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .detail-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .detail-num { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .detail-title { font-size: 14px; font-weight: 700; }
+  .detail-object { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .ask { margin: 0 0 8px 0; }
+  .ask strong { color: var(--accent-d); }
+  .show { margin: 0; background: var(--ok-bg); border: 1px solid var(--ok-bd); border-radius: 8px; padding: 8px 10px; }
+  .show strong { color: var(--ok); }
+
+  .final { display: none; margin-top: 10px; background: var(--ok-bg); border: 1px solid var(--ok-bd); border-left: 3px solid var(--ok); border-radius: var(--r); padding: 10px 12px; font-size: 12.5px; line-height: 1.5; color: var(--ok); }
+  .final.show { display: block; animation: drop 0.25s ease; }
+
+  /* Кнопка запуска тренажера */
+  .trainer-launch {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid var(--warn-bd);
+    background: linear-gradient(120deg, var(--warn-bg), #fff7ed);
+    border-radius: var(--r);
+    padding: 12px 14px;
+    flex-wrap: wrap;
+  }
+  .tl-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--warn-dot); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(217,119,6,.35);
+  }
+  .tl-icon svg { width: 20px; height: 20px; }
+  .tl-text { flex: 1; min-width: 200px; }
+  .tl-title { font-size: 13.5px; font-weight: 700; }
+  .tl-sub { font-size: 11.5px; color: var(--muted); }
+  .btn { padding: 9px 18px; border-radius: var(--r); font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: #fff; color: var(--primary); font-family: inherit; transition: all .15s ease; }
+  .btn:hover { background: var(--gray); border-color: var(--muted); }
+  .btn:focus-visible { outline: 2px solid var(--accent-d); outline-offset: 2px; }
+  .btn-warn { background: var(--warn-dot); color: #fff; border-color: var(--warn-dot); }
+  .btn-warn:hover { background: var(--warn); border-color: var(--warn); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-d); border-color: var(--accent-d); }
+
+  /* Модальное окно тренажера */
+  .modal { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal.open { display: flex; }
+  .modal-scrim { position: absolute; inset: 0; background: rgba(15,23,42,.55); backdrop-filter: blur(2px); animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .modal-panel {
+    position: relative;
+    width: 100%; max-width: 620px;
+    max-height: min(640px, 88vh);
+    display: flex; flex-direction: column;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(15,23,42,.35);
+    animation: rise .25s ease;
+    overflow: hidden;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+  .modal-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--gray); flex-wrap: wrap; }
+  .trainer-chip { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--warn-dot); border-radius: 999px; padding: 2px 10px; }
+  .modal-title { font-size: 14.5px; font-weight: 700; flex: 1; }
+  .modal-close { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 15px; color: var(--muted); display: flex; align-items: center; justify-content: center; transition: all .15s; }
+  .modal-close:hover { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-bd); }
+  .modal-body { padding: 14px; overflow-y: auto; }
+  .modal-body::-webkit-scrollbar { width: 9px; }
+  .modal-body::-webkit-scrollbar-track { background: var(--gray); border-radius: 5px; }
+  .modal-body::-webkit-scrollbar-thumb { background: var(--warn-bd); border-radius: 5px; border: 2px solid var(--gray); }
+  .modal-body::-webkit-scrollbar-thumb:hover { background: var(--warn-dot); }
+
+  .trainer-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; }
+  .sit-card { border: 1px solid var(--border); border-radius: var(--r); background: #fff; padding: 12px 14px; box-shadow: 0 2px 8px rgba(30,41,59,.05); }
+  .sit-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .sit-chip { font-size: 11px; font-weight: 700; color: var(--accent-d); background: var(--accent-bg); border: 1px solid var(--accent-bd); border-radius: 999px; padding: 2px 10px; }
+  .sit-dots { display: flex; gap: 5px; }
+  .sit-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all .25s; }
+  .sit-dot.on { background: var(--accent); transform: scale(1.25); }
+  .sit-dot.ok { background: var(--ok-dot); }
+  .sit-text { font-size: 13px; font-weight: 600; line-height: 1.5; margin: 0 0 10px; }
+  .levels { display: flex; flex-direction: column; gap: 6px; }
+  .level-btn { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 8px; background: #fff; padding: 9px 11px; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 600; color: var(--primary); transition: all .15s ease; }
+  .level-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--gray); transform: translateY(-1px); }
+  .level-btn:disabled { cursor: default; }
+  .level-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .lv-0 .level-dot { background: var(--ok-dot); }
+  .lv-1 .level-dot { background: var(--warn-dot); }
+  .lv-2 .level-dot { background: var(--bad-dot); }
+  .level-name { flex: 1; }
+  .level-hint { font-size: 10.5px; color: var(--muted); font-weight: 500; }
+  .level-btn.correct { border-color: var(--ok-bd); background: var(--ok-bg); color: var(--ok); }
+  .level-btn.wrong { border-color: var(--bad-bd); background: var(--bad-bg); color: var(--bad); opacity: .7; }
+  .t-feedback { display: none; border-radius: 8px; padding: 9px 11px; font-size: 12.5px; line-height: 1.5; margin-top: 10px; }
+  .t-feedback.show { display: block; animation: drop .2s ease; }
+  .t-feedback.ok { background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok); }
+  .t-feedback.bad { background: var(--bad-bg); border: 1px solid var(--bad-bd); color: var(--bad); }
+  .t-actions { display: flex; justify-content: center; gap: 8px; margin-top: 10px; min-height: 38px; }
+  .t-summary { display: none; border: 1px solid var(--ok-bd); border-left: 3px solid var(--ok); background: var(--ok-bg); border-radius: var(--r); padding: 12px 14px; font-size: 12.5px; line-height: 1.55; }
+  .t-summary.show { display: block; animation: drop .25s ease; }
+  .t-summary h3 { margin: 0 0 6px; font-size: 14px; color: var(--ok); }
+  .t-summary ul { margin: 6px 0 10px; padding-left: 18px; }
+  .t-summary li { margin-bottom: 4px; }
+
+  @media (max-width: 640px) {
     body { padding: 10px 8px; }
-    .hotspot { width: 24px; height: 24px; margin: -12px 0 0 -12px; font-size: 12px; }
+    .plates { position: static; display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; pointer-events: auto; }
+    .plate { position: static; transform: none; font-size: 10.5px; }
+    .plate:hover { transform: translateY(-1px); }
+    .marker { width: 26px; height: 26px; font-size: 12px; }
+    .top-line { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .level-hint { display: none; }
+    .trainer-launch { flex-direction: column; align-items: stretch; }
+    .trainer-launch .btn { width: 100%; }
   }
 </style>
 </head>
 <body>
 
 <div class="container">
-  <div class="hint">Аудитор не ограничивается кабинетом эколога. Нажмите на точки схемы: отдел закупок, договоры, проходная</div>
 
-  <div class="scene" id="scene">
-    <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" aria-label="Схема завода: офис закупок, проходная, подрядчики">
-      <!-- дорога и газон -->
-      <rect x="700" y="600" width="580" height="120" fill="#dfe5ec"/>
-      <rect x="640" y="470" width="640" height="150" fill="#e4f0e0"/>
-      <circle cx="1180" cy="520" r="26" fill="#bcd9b4"/>
-      <circle cx="1100" cy="560" r="20" fill="#bcd9b4"/>
-      <circle cx="1240" cy="470" r="22" fill="#bcd9b4"/>
-
-      <!-- завод -->
-      <rect x="40" y="70" width="620" height="290" fill="#e8eef5" stroke="#c9d6e4" stroke-width="3"/>
-      <rect x="40" y="40" width="620" height="42" fill="#dfe8f2" stroke="#c9d6e4" stroke-width="3"/>
-      <rect x="120" y="52" width="70" height="18" fill="#bcd6ea"/>
-      <rect x="260" y="52" width="70" height="18" fill="#bcd6ea"/>
-      <rect x="400" y="52" width="70" height="18" fill="#bcd6ea"/>
-      <g fill="#bcd6ea">
-        <rect x="70" y="120" width="60" height="26"/><rect x="150" y="120" width="60" height="26"/>
-        <rect x="230" y="120" width="60" height="26"/><rect x="310" y="120" width="60" height="26"/>
-        <rect x="390" y="120" width="60" height="26"/><rect x="470" y="120" width="60" height="26"/>
-        <rect x="70" y="180" width="60" height="26"/><rect x="150" y="180" width="60" height="26"/>
-        <rect x="230" y="180" width="60" height="26"/><rect x="310" y="180" width="60" height="26"/>
-      </g>
-      <rect x="470" y="230" width="70" height="130" fill="#c9d6e4"/>
-
-      <!-- стекло на площадке -->
-      <g fill="#cfe8f2" stroke="#a9cfe0" stroke-width="2">
-        <rect x="60" y="300" width="70" height="60"/><rect x="140" y="310" width="60" height="50"/>
-        <rect x="620" y="300" width="70" height="55"/><rect x="700" y="315" width="60" height="45"/>
-        <rect x="770" y="300" width="70" height="55"/><rect x="850" y="320" width="60" height="45"/>
-      </g>
-
-      <!-- офис закупок (справа сверху) -->
-      <rect x="860" y="20" width="400" height="300" rx="10" fill="#f4f8fc" stroke="#c9d6e4" stroke-width="3"/>
-      <rect x="900" y="80" width="70" height="110" fill="#e5d9c3" stroke="#c9b995" stroke-width="2"/>
-      <g fill="#7fa8c9">
-        <rect x="908" y="92" width="12" height="30"/><rect x="924" y="92" width="12" height="30"/>
-        <rect x="940" y="92" width="12" height="30"/><rect x="908" y="132" width="12" height="30"/>
-        <rect x="924" y="132" width="12" height="30"/><rect x="940" y="132" width="12" height="30"/>
-      </g>
-      <rect x="980" y="150" width="230" height="90" rx="8" fill="#e8d9b8" stroke="#c9b995" stroke-width="2"/>
-      <rect x="1010" y="170" width="40" height="26" fill="#fff"/>
-      <rect x="1080" y="175" width="40" height="26" fill="#fff"/>
-      <rect x="1140" y="170" width="40" height="26" fill="#fff"/>
-      <g>
-        <circle cx="1000" cy="120" r="12" fill="#f0c9a0"/><rect x="986" y="132" width="28" height="34" rx="7" fill="#2b4a6f"/>
-        <circle cx="1180" cy="115" r="12" fill="#f0c9a0"/><rect x="1166" y="127" width="28" height="34" rx="7" fill="#2b4a6f"/>
-        <circle cx="1120" cy="265" r="12" fill="#f0c9a0"/><rect x="1106" y="277" width="28" height="34" rx="7" fill="#b98a4e"/>
-      </g>
-
-      <!-- проходная / кабинет (снизу по центру) -->
-      <rect x="350" y="380" width="400" height="300" rx="10" fill="#f4f8fc" stroke="#c9d6e4" stroke-width="3"/>
-      <rect x="470" y="520" width="190" height="80" rx="8" fill="#e8d9b8" stroke="#c9b995" stroke-width="2"/>
-      <rect x="500" y="540" width="46" height="30" fill="#fff"/>
-      <rect x="570" y="545" width="46" height="30" fill="#fff"/>
-      <g>
-        <circle cx="500" cy="480" r="12" fill="#f0c9a0"/><rect x="486" y="492" width="28" height="36" rx="7" fill="#e8862a"/>
-        <circle cx="620" cy="470" r="12" fill="#f0c9a0"/><rect x="606" y="482" width="28" height="36" rx="7" fill="#2b4a6f"/>
-      </g>
-      <rect x="380" y="420" width="40" height="60" fill="#dfe8f2" stroke="#c9d6e4" stroke-width="2"/>
-
-      <!-- грузовик и проходная слева -->
-      <rect x="10" y="430" width="180" height="110" fill="#dfe8f2" stroke="#c9d6e4" stroke-width="3"/>
-      <rect x="190" y="470" width="60" height="70" fill="#c9d6e4" stroke="#a9bfd4" stroke-width="3"/>
-      <circle cx="60" cy="545" r="16" fill="#5b6b7d"/><circle cx="150" cy="545" r="16" fill="#5b6b7d"/>
-      <rect x="250" y="520" width="90" height="8" fill="#e8862a"/>
-      <g>
-        <circle cx="200" cy="560" r="11" fill="#f0c9a0"/><rect x="188" y="571" width="24" height="32" rx="6" fill="#2b4a6f"/>
-        <circle cx="235" cy="560" r="11" fill="#f0c9a0"/><rect x="223" y="571" width="24" height="32" rx="6" fill="#d9c33a"/>
-      </g>
-
-      <!-- стрелки маршрута аудитора -->
-      <path d="M640 180 C 760 150, 800 160, 850 175" fill="none" stroke="#2f7fe0" stroke-width="14" stroke-linecap="round"/>
-      <path d="M850 175 l -26 -14 l 6 26 z" fill="#2f7fe0"/>
-      <path d="M640 220 C 700 300, 660 360, 620 410" fill="none" stroke="#2f7fe0" stroke-width="14" stroke-linecap="round"/>
-      <path d="M620 410 l 4 -30 l 22 20 z" fill="#2f7fe0"/>
-    </svg>
-
-    <div class="zone" id="zone1" style="left:74%;top:16%;width:23%;height:26%"></div>
-    <div class="zone" id="zone2" style="left:69.5%;top:9%;width:8%;height:16%"></div>
-    <div class="zone" id="zone3" style="left:27%;top:50%;width:33%;height:45%"></div>
-
-    <button class="hotspot" id="hs1" style="left:83%;top:25%" onclick="selectPoint(0)" aria-label="Отдел закупок">1</button>
-    <button class="hotspot" id="hs2" style="left:73.5%;top:16%" onclick="selectPoint(1)" aria-label="Договоры">2</button>
-    <button class="hotspot" id="hs3" style="left:44%;top:72%" onclick="selectPoint(2)" aria-label="Подрядчики на территории">3</button>
+  <div class="top-line">
+    <p class="hint">Аудитор не будет читать план реагирования в кабинете: он пойдет в цех и проверит четыре вещи. Нажмите на плашку или точку иллюстрации.</p>
+    <span class="progress-chip" id="progressChip">Открыто 0 из 4</span>
   </div>
 
-  <div class="detail" id="detail">
-    <div class="detail-head"><span class="detail-title">Маршрут аудитора по площадке</span></div>
-    <p>Аудитор пойдет в отдел закупок, откроет договоры и выйдет на проходную. Нажмите на точку схемы, чтобы увидеть, что он спросит и что покажет завод.</p>
+  <div class="scene-wrap">
+    <div class="plates" id="plates">
+      <button class="plate" style="left:18%; top:27%" data-point="0" onclick="selectPoint(0)"><span class="plate-num">1</span>График тренировок</button>
+      <button class="plate" style="left:84%; top:23%" data-point="1" onclick="selectPoint(1)"><span class="plate-num">2</span>Аварийные наборы</button>
+      <button class="plate" style="left:26%; top:71%" data-point="2" onclick="selectPoint(2)"><span class="plate-num">3</span>Алгоритм действий</button>
+      <button class="plate" style="left:77%; top:83%" data-point="3" onclick="selectPoint(3)"><span class="plate-num">4</span>Договоры со службами</button>
+    </div>
+
+    <div class="scene" id="scene">
+      <img class="photo" id="photo" alt="Изометрическая схема завода: офис с графиком тренировок, шкаф аварийных наборов, пост оператора со схемой алгоритма и стол подписания договора со службой">
+
+      <svg class="fallback" id="fallback" viewBox="0 0 1280 704" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <g id="p-blue"><circle cx="0" cy="-26" r="7" fill="#e8c39e"/><path d="M-8,-18 Q0,-24 8,-18 L7,4 L-7,4 Z" fill="#2c4a7c"/><rect x="-6" y="4" width="5" height="14" fill="#22375c"/><rect x="1" y="4" width="5" height="14" fill="#22375c"/></g>
+          <g id="p-orange"><circle cx="0" cy="-26" r="7" fill="#e8c39e"/><path d="M-9,-20 Q0,-26 9,-20 L8,4 L-8,4 Z" fill="#f08c2e"/><rect x="-6" y="4" width="5" height="14" fill="#3b556e"/><rect x="1" y="4" width="5" height="14" fill="#3b556e"/><path d="M-8,-30 Q0,-36 8,-30 L8,-27 L-8,-27 Z" fill="#fff"/></g>
+          <g id="p-red"><circle cx="0" cy="-26" r="7" fill="#e8c39e"/><path d="M-8,-18 Q0,-24 8,-18 L7,4 L-7,4 Z" fill="#c0392b"/><rect x="-6" y="4" width="5" height="14" fill="#7f2419"/><rect x="1" y="4" width="5" height="14" fill="#7f2419"/><path d="M-8,-30 Q0,-36 8,-30 L8,-27 L-8,-27 Z" fill="#c0392b"/></g>
+          <g id="crate"><polygon points="0,0 40,-14 80,0 40,14" fill="#eaf4fc"/><polygon points="0,0 40,14 40,44 0,30" fill="#cfe6f7"/><polygon points="80,0 40,14 40,44 80,30" fill="#b9d9ef"/></g>
+          <g id="tree"><rect x="-2" y="0" width="4" height="12" fill="#8a6b4d"/><circle cx="0" cy="-10" r="14" fill="#79c08a"/><circle cx="-9" cy="-2" r="10" fill="#5aa871"/><circle cx="9" cy="-2" r="10" fill="#8fd09c"/></g>
+        </defs>
+
+        <polygon points="0,300 640,40 1280,320 1280,704 0,704" fill="#eef2f6"/>
+        <use href="#tree" x="440" y="40"/><use href="#tree" x="500" y="30"/><use href="#tree" x="760" y="60"/><use href="#tree" x="820" y="40"/>
+        <use href="#tree" x="60" y="330"/><use href="#tree" x="1160" y="330"/><use href="#tree" x="1220" y="360"/>
+        <use href="#tree" x="420" y="640"/><use href="#tree" x="700" y="520"/>
+
+        <polygon points="430,60 640,20 830,90 620,140" fill="#e8eef6"/>
+        <polygon points="430,60 620,140 620,300 430,220" fill="#dbe7f3"/>
+        <polygon points="620,140 830,90 830,250 620,300" fill="#cfdcec"/>
+        <polygon points="640,160 810,120 810,150 640,190" fill="#7fb3e3"/>
+        <use href="#crate" x="760" y="300"/><use href="#crate" x="840" y="330"/><use href="#crate" x="700" y="330"/>
+        <use href="#p-blue" x="560" y="390"/><use href="#p-blue" x="590" y="400"/><use href="#p-orange" x="500" y="320"/>
+        <polygon points="430,430 520,405 570,425 480,450" fill="#fff"/><polygon points="430,430 480,450 480,500 430,480" fill="#e2e8f0"/><polygon points="480,450 570,425 570,475 480,500" fill="#3b82c4"/>
+        <circle cx="460" cy="500" r="12" fill="#334155"/><circle cx="540" cy="480" r="12" fill="#334155"/>
+        <rect x="600" y="440" width="6" height="40" fill="#f08c2e"/><rect x="600" y="440" width="50" height="6" fill="#f08c2e"/>
+
+        <polygon points="30,60 220,10 430,80 240,130" fill="#eef4fa"/>
+        <polygon points="30,60 240,130 240,300 30,230" fill="#cfe0ef"/>
+        <polygon points="240,130 430,80 430,250 240,300" fill="#dbe9f5"/>
+        <polygon points="90,180 200,150 320,190 210,220" fill="#d9b98c"/>
+        <rect x="180" y="140" width="60" height="46" fill="#fff" stroke="#94a3b8"/>
+        <line x1="186" y1="152" x2="234" y2="152" stroke="#f5b301" stroke-width="4"/>
+        <line x1="186" y1="162" x2="234" y2="162" stroke="#7fb3e3" stroke-width="4"/>
+        <line x1="186" y1="172" x2="234" y2="172" stroke="#8fd09c" stroke-width="4"/>
+        <use href="#p-blue" x="140" y="160"/><use href="#p-blue" x="260" y="130"/><use href="#p-blue" x="330" y="160"/>
+
+        <polygon points="840,60 1030,10 1250,80 1060,130" fill="#eef4fa"/>
+        <polygon points="840,60 1060,130 1060,300 840,230" fill="#cfe0ef"/>
+        <polygon points="1060,130 1250,80 1250,250 1060,300" fill="#dbe9f5"/>
+        <rect x="970" y="60" width="180" height="200" fill="#f5b301"/>
+        <rect x="980" y="70" width="70" height="80" fill="#fff"/>
+        <rect x="1060" y="70" width="80" height="80" fill="#fde68a"/>
+        <rect x="980" y="160" width="70" height="80" fill="#fde68a"/>
+        <rect x="1060" y="160" width="80" height="80" fill="#fff"/>
+        <rect x="990" y="180" width="40" height="30" fill="#c0392b"/>
+        <rect x="1080" y="180" width="24" height="40" fill="#f5b301"/>
+        <use href="#p-blue" x="930" y="200"/><use href="#p-orange" x="1170" y="220"/>
+
+        <polygon points="10,400 200,350 420,420 230,470" fill="#eef4fa"/>
+        <polygon points="10,400 230,470 230,660 10,590" fill="#cfe0ef"/>
+        <polygon points="230,470 420,420 420,610 230,660" fill="#dbe9f5"/>
+        <rect x="20" y="430" width="150" height="90" fill="#b9c6d4"/>
+        <rect x="290" y="430" width="80" height="110" fill="#fff" stroke="#7fb3e3" stroke-width="3"/>
+        <rect x="305" y="445" width="50" height="14" fill="#7fb3e3"/>
+        <rect x="315" y="470" width="30" height="14" fill="#f5b301"/>
+        <rect x="305" y="495" width="50" height="14" fill="#7fb3e3"/>
+        <use href="#p-blue" x="180" y="560"/><use href="#p-orange" x="250" y="540"/>
+
+        <polygon points="790,400 980,350 1260,420 1070,470" fill="#eef4fa"/>
+        <polygon points="790,400 1070,470 1070,660 790,590" fill="#cfe0ef"/>
+        <polygon points="1070,470 1260,420 1260,610 1070,660" fill="#dbe9f5"/>
+        <polygon points="850,540 960,510 1080,550 970,580" fill="#d9b98c"/>
+        <rect x="930" y="520" width="60" height="34" fill="#fff" stroke="#94a3b8"/>
+        <use href="#p-blue" x="900" y="540"/><use href="#p-blue" x="1030" y="520"/><use href="#p-red" x="1100" y="560"/>
+        <polygon points="1120,420 1200,400 1250,420 1170,440" fill="#fff"/>
+        <polygon points="1120,420 1170,440 1170,470 1120,450" fill="#e2e8f0"/>
+        <polygon points="1170,440 1250,420 1250,450 1170,470" fill="#c0392b"/>
+
+        <path d="M470,180 C400,160 380,170 400,190" fill="none" stroke="#2f7fe8" stroke-width="12" stroke-linecap="round"/>
+        <polygon points="392,196 416,178 414,206" fill="#2f7fe8"/>
+        <path d="M760,180 C820,160 840,170 862,182" fill="none" stroke="#2f7fe8" stroke-width="12" stroke-linecap="round"/>
+        <polygon points="874,188 850,170 852,200" fill="#2f7fe8"/>
+        <path d="M480,360 C420,380 400,400 392,428" fill="none" stroke="#2f7fe8" stroke-width="12" stroke-linecap="round"/>
+        <polygon points="388,442 380,414 408,420" fill="#2f7fe8"/>
+        <path d="M720,360 C780,380 800,400 820,440" fill="none" stroke="#2f7fe8" stroke-width="12" stroke-linecap="round"/>
+        <polygon points="826,454 806,430 834,428" fill="#2f7fe8"/>
+      </svg>
+
+      <button class="marker" style="left:18%; top:27%" data-point="0" onclick="selectPoint(0)" aria-label="Точка 1: график тренировок">1</button>
+      <button class="marker" style="left:84%; top:23%" data-point="1" onclick="selectPoint(1)" aria-label="Точка 2: аварийные наборы">2</button>
+      <button class="marker" style="left:26%; top:71%" data-point="2" onclick="selectPoint(2)" aria-label="Точка 3: алгоритм действий">3</button>
+      <button class="marker" style="left:77%; top:83%" data-point="3" onclick="selectPoint(3)" aria-label="Точка 4: договоры со службами">4</button>
+    </div>
   </div>
 
-  <div class="conclusion"><b>Что это докажет.</b> Завод управляет закупками и подрядчиками на деле, а не только в своих внутренних инструкциях.</div>
+  <p class="scene-note" id="sceneNote">Иллюстрация не найдена: показана векторная схема. Положите файл <b>emergency-map.jpg</b> в ту же папку, что и HTML (регистр имени важен на GitHub Pages).</p>
+
+  <div class="detail" id="detail"></div>
+  <div class="final" id="final">Эти четыре проверки покажут, что план реагирования работает на практике, а не только на бумаге.</div>
+
+  <div class="trainer-launch">
+    <div class="tl-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+    </div>
+    <div class="tl-text">
+      <div class="tl-title">Тренажер: оцените масштаб ситуации</div>
+      <div class="tl-sub" id="tlSub">Три нештатные ситуации · выбор уровня реагирования</div>
+    </div>
+    <button class="btn btn-warn" id="openTrainer" onclick="openModal()">Открыть тренажер</button>
+  </div>
+
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-scrim" onclick="closeModal()"></div>
+  <div class="modal-panel">
+    <div class="modal-head">
+      <span class="trainer-chip">Практика</span>
+      <span class="modal-title" id="modalTitle">Оцените масштаб ситуации</span>
+      <button class="modal-close" onclick="closeModal()" aria-label="Закрыть тренажер">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody">
+      <p class="trainer-sub">Перед вами три нештатные ситуации на заводе. Определите, какой уровень реагирования требуется.</p>
+
+      <div class="sit-card" id="sitCard">
+        <div class="sit-top">
+          <span class="sit-chip" id="sitChip">Ситуация 1 из 3</span>
+          <div class="sit-dots" id="sitDots"></div>
+        </div>
+        <p class="sit-text" id="sitText"></p>
+        <div class="levels" id="levels"></div>
+        <div class="t-feedback" id="tFeedback"></div>
+        <div class="t-actions">
+          <button class="btn btn-primary" id="nextBtn" style="display:none" onclick="nextSit()">Дальше</button>
+        </div>
+      </div>
+
+      <div class="t-summary" id="tSummary">
+        <h3>Тренажер пройден</h3>
+        <p id="sumScore"></p>
+        <ul>
+          <li><b>Локальный уровень:</b> сил одного работника хватает, загрязнение остается на рабочем месте.</li>
+          <li><b>Уровень подразделения или заводской:</b> нужно перекрывать подачу, ставить боны и вызывать аварийную бригаду.</li>
+          <li><b>Заводской уровень:</b> эвакуация, внешние службы и контроль стоков от пожаротушения.</li>
+        </ul>
+        <button class="btn" onclick="resetTrainer()">Пройти заново</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
+  const CANDIDATES = ['emergency-map.jpg','emergency-map.JPG','emergency-map.jpeg','emergency-map.JPEG','emergency-map.png','emergency-map.PNG','emergency-map.webp','emergency-map.svg','./emergency-map.jpg','images/emergency-map.jpg','img/emergency-map.jpg','assets/emergency-map.jpg'];
+  const photo = document.getElementById('photo');
+  const fallback = document.getElementById('fallback');
+  const sceneNote = document.getElementById('sceneNote');
+
+  function probe(i) {
+    if (i >= CANDIDATES.length) { photo.style.display = 'none'; fallback.style.display = 'block'; sceneNote.classList.add('show'); resizeIframe(); return; }
+    const im = new Image();
+    im.onload = () => { photo.src = CANDIDATES[i]; photo.classList.add('on'); resizeIframe(); };
+    im.onerror = () => probe(i + 1);
+    im.src = CANDIDATES[i];
+  }
+
   const POINTS = [
-    {
-      title: 'В отделе закупок',
-      ask: 'Аудитор попросит открыть тендерную документацию на последние закупки и покажет, как вы определяли экологические требования и передавали их поставщику.',
-      show: 'Лист оценки тендера, где видны экологические критерии: например наличие сертификата или готовность принимать возвратную тару.'
-    },
-    {
-      title: 'В договорах',
-      ask: 'Аудитор ищет конкретные физические действия, а не общие фразы.',
-      show: 'Договор с поставщиком шихты с условием о возврате пустой тары и акты возврата. Это докажет, что требование работает.'
-    },
-    {
-      title: 'У подрядчиков на территории',
-      ask: 'Аудитор проверит, как переданы требования тем, кто работает на площадке.',
-      show: 'Подписанное подрядчиком экологическое приложение к договору на ремонт кровли и памятку для водителя, которую выдали на проходной вместе с пропуском.'
-    }
+    { title: 'График тренировок и акты', object: 'Стол с годовым графиком',
+      ask: 'Аудитор посмотрит, как часто вы отрабатываете сценарии и что делаете с выявленными ошибками.',
+      show: 'Утвержденный годовой график тренировок и акты по их итогам с перечнем ошибок и корректирующими действиями.' },
+    { title: 'Аварийные наборы', object: 'Желтый шкаф с сорбентом',
+      ask: 'Аудитор откроет шкаф с сорбентом и проверит, нет ли там старых ветошей вместо специальных матов и не истек ли срок годности.',
+      show: 'Свободный доступ к шкафу, комплектация по описи и действующие сроки годности сорбентов и матов.' },
+    { title: 'Алгоритм действий', object: 'Пост оператора со схемой',
+      ask: 'Аудитор подойдет к оператору и спросит, что он будет делать при запахе газа или разливе жидкости.',
+      show: 'Рабочий называет конкретные шаги из инструкции, а не «позвонить начальнику». Схема алгоритма висит на посту.' },
+    { title: 'Договоры со службами', object: 'Стол подписания, за окном машина службы',
+      ask: 'Аудитор проверит, есть ли контракт с подрядчиком, который приедет и устранит разлив, если ликвидация выходит за рамки возможностей предприятия.',
+      show: 'Действующий договор со специализированной службой и контакты диспетчера на посту.' }
   ];
 
+  const visited = new Set();
   let active = null;
   const detail = document.getElementById('detail');
+  const chip = document.getElementById('progressChip');
 
-  function selectPoint(i) {
-    if (active === i) {
-      active = null;
-      sync();
-      showIntro();
-      resizeIframe();
-      return;
-    }
-    active = i;
-    sync();
-    const p = POINTS[i];
-    detail.className = 'detail';
-    detail.innerHTML = `
-      <div class="detail-head">
-        <span class="detail-num">${i + 1}</span>
-        <span class="detail-title">${p.title}</span>
-      </div>
-      <p><strong>Что спросит аудитор.</strong> ${p.ask}</p>
-      <p><strong>Что покажет завод.</strong> ${p.show}</p>
-    `;
-    void detail.offsetWidth;
-    detail.classList.add('swap');
-    resizeIframe();
+  function syncPoints() {
+    document.querySelectorAll('.marker, .plate').forEach(el => {
+      const i = +el.dataset.point;
+      el.classList.toggle('active', active === i);
+      el.classList.toggle('done', visited.has(i));
+    });
+    chip.textContent = `Открыто ${visited.size} из ${POINTS.length}`;
+    chip.classList.toggle('full', visited.size === POINTS.length);
   }
 
   function showIntro() {
     detail.className = 'detail';
-    detail.innerHTML = `
-      <div class="detail-head"><span class="detail-title">Маршрут аудитора по площадке</span></div>
-      <p>Аудитор пойдет в отдел закупок, откроет договоры и выйдет на проходную. Нажмите на точку схемы, чтобы увидеть, что он спросит и что покажет завод.</p>
-    `;
-    void detail.offsetWidth;
-    detail.classList.add('swap');
+    detail.innerHTML = `<div class="detail-head"><span class="detail-title">Четыре проверки аудитора в цехе</span></div><p class="ask">Нажмите на плашку над иллюстрацией или на точку, чтобы увидеть, что аудитор проверит и что мы покажем.</p>`;
   }
 
-  function sync() {
-    for (let i = 0; i < 3; i++) {
-      document.getElementById('hs' + (i + 1)).classList.toggle('active', active === i);
-      document.getElementById('zone' + (i + 1)).classList.toggle('on', active === i);
+  function selectPoint(i) {
+    if (active === i) { active = null; syncPoints(); showIntro(); resizeIframe(); return; }
+    active = i; visited.add(i); syncPoints();
+    const p = POINTS[i];
+    detail.className = 'detail swap';
+    detail.innerHTML = `<div class="detail-head"><span class="detail-num">${i + 1}</span><span class="detail-title">${p.title}</span><span class="detail-object">${p.object}</span></div><p class="ask"><strong>Что проверит аудитор.</strong> ${p.ask}</p><p class="show"><strong>Что мы покажем.</strong> ${p.show}</p>`;
+    document.getElementById('final').classList.toggle('show', visited.size === POINTS.length);
+    resizeIframe();
+  }
+
+  /* Тренажер */
+  const LEVELS = [
+    { name: 'Локальный уровень', hint: 'силы одного работника на рабочем месте' },
+    { name: 'Уровень подразделения или заводской', hint: 'нужны силы подразделения и техника' },
+    { name: 'Заводской уровень', hint: 'эвакуация и внешние службы' }
+  ];
+  const SITS = [
+    { text: 'Оператор при замене фильтра уронил бутылку с техническим маслом. Жидкость растеклась по бетонному полу на площади около одного квадратного метра.',
+      correct: 0, explain: 'Локальный уровень. Оператор самостоятельно использует сорбент из аварийного набора, убирает загрязнение и утилизирует сорбент как отход.' },
+    { text: 'Произошел прорыв шланга на линии охлаждения. Вода с примесями смазки течет в сторону ливневого колодца.',
+      correct: 1, explain: 'Уровень подразделения или заводской. Требуется перекрыть подачу, установить боны вокруг колодца, чтобы не допустить сброса в городскую сеть, и вызвать аварийную бригаду.' },
+    { text: 'На складе упаковки сработала пожарная сигнализация, началось тление деревянных поддонов.',
+      correct: 2, explain: 'Заводской уровень. Требуется эвакуация, вызов пожарной охраны и оповещение эколога для контроля стоков от пожаротушения.' }
+  ];
+  let sIdx = 0, sSolved = false, sWrong = false, firstTry = 0, trainerDone = false;
+  const sitDotsState = [null, null, null];
+
+  function renderSit() {
+    const s = SITS[sIdx];
+    sSolved = false; sWrong = false;
+    document.getElementById('sitChip').textContent = `Ситуация ${sIdx + 1} из ${SITS.length}`;
+    document.getElementById('sitText').textContent = s.text;
+    const dots = document.getElementById('sitDots');
+    dots.innerHTML = '';
+    SITS.forEach((_, i) => {
+      const d = document.createElement('span');
+      d.className = 'sit-dot' + (i === sIdx ? ' on' : '') + (sitDotsState[i] === true ? ' ok' : '');
+      dots.appendChild(d);
+    });
+    const wrap = document.getElementById('levels');
+    wrap.innerHTML = '';
+    LEVELS.forEach((lv, i) => {
+      const b = document.createElement('button');
+      b.className = 'level-btn lv-' + i;
+      b.innerHTML = `<span class="level-dot"></span><span class="level-name">${lv.name}</span><span class="level-hint">${lv.hint}</span>`;
+      b.onclick = () => pickLevel(i, b);
+      wrap.appendChild(b);
+    });
+    const fb = document.getElementById('tFeedback');
+    fb.className = 't-feedback'; fb.innerHTML = '';
+    document.getElementById('nextBtn').style.display = 'none';
+    document.getElementById('sitCard').style.display = 'block';
+    document.getElementById('tSummary').classList.remove('show');
+  }
+
+  function pickLevel(i, btn) {
+    if (sSolved) return;
+    const s = SITS[sIdx];
+    const fb = document.getElementById('tFeedback');
+    if (i === s.correct) {
+      sSolved = true;
+      sitDotsState[sIdx] = true;
+      if (!sWrong) firstTry++;
+      btn.classList.add('correct');
+      document.querySelectorAll('.level-btn').forEach(b => b.disabled = true);
+      fb.className = 't-feedback ok show';
+      fb.innerHTML = '<strong>Верно.</strong> ' + s.explain;
+      const nb = document.getElementById('nextBtn');
+      nb.style.display = 'inline-block';
+      nb.textContent = sIdx === SITS.length - 1 ? 'Итог' : 'Дальше';
+      [...document.getElementById('sitDots').children].forEach((d, k) => {
+        d.className = 'sit-dot' + (k === sIdx ? ' on' : '') + (sitDotsState[k] === true ? ' ok' : '');
+      });
+    } else {
+      sWrong = true;
+      btn.classList.add('wrong');
+      btn.disabled = true;
+      fb.className = 't-feedback bad show';
+      fb.innerHTML = '<strong>Не тот масштаб.</strong> Спросите себя: хватает ли сил одного работника, нужно ли перекрывать подачу и ставить боны, или требуется эвакуация и внешние службы?';
     }
   }
+
+  function nextSit() {
+    if (sIdx === SITS.length - 1) {
+      trainerDone = true;
+      document.getElementById('sitCard').style.display = 'none';
+      document.getElementById('sumScore').textContent = `Верно с первого раза: ${firstTry} из ${SITS.length}. Остальные ситуации разобраны с повторными попытками – это нормальный путь обучения.`;
+      document.getElementById('tSummary').classList.add('show');
+      document.getElementById('tlSub').textContent = `Пройден · верно с первого раза: ${firstTry} из ${SITS.length}`;
+      document.getElementById('openTrainer').textContent = 'Открыть результат';
+      return;
+    }
+    sIdx++;
+    renderSit();
+  }
+
+  function resetTrainer() {
+    sIdx = 0; firstTry = 0; trainerDone = false;
+    sitDotsState.fill(null);
+    document.getElementById('tlSub').textContent = 'Три нештатные ситуации · выбор уровня реагирования';
+    document.getElementById('openTrainer').textContent = 'Открыть тренажер';
+    renderSit();
+  }
+
+  /* Модальное окно */
+  const modal = document.getElementById('modal');
+  let lastFocus = null;
+
+  function openModal() {
+    lastFocus = document.activeElement;
+    modal.classList.add('open');
+    if (!trainerDone && !document.getElementById('sitText').textContent) renderSit();
+    document.querySelector('.modal-close').focus();
+    resizeIframe();
+  }
+
+  function closeModal() {
+    modal.classList.remove('open');
+    if (lastFocus) lastFocus.focus();
+    resizeIframe();
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+  });
 
   function resizeIframe() {
     if (window.parentIFrame && typeof window.parentIFrame.size === 'function') window.parentIFrame.size();
   }
 
-  window.addEventListener('load', () => { resizeIframe(); setTimeout(resizeIframe, 200); });
+  window.addEventListener('load', () => {
+    probe(0);
+    showIntro();
+    syncPoints();
+    renderSit();
+    resizeIframe();
+    setTimeout(resizeIframe, 250);
+  });
 
   if ('ResizeObserver' in window) {
-    const c = document.querySelector('.container');
-    if (c) {
-      let t;
-      new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(c);
-    }
+    const container = document.querySelector('.container');
+    if (container) { let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(container); }
   }
 </script>
 
