@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<title>Тренажер: подумай и проверь себя</title>
+<style>
+  :root {
+    --primary: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #ffffff;
+    --gray: #f8fafc;
+    --accent: #2563eb;
+    --accent-d: #1d4ed8;
+    --accent-bg: #eff6ff;
+    --accent-bd: #bfdbfe;
+    --ok: #166534;
+    --ok-bg: #f0fdf4;
+    --ok-bd: #bbf7d0;
+    --bad: #991b1b;
+    --bad-bg: #fef2f2;
+    --bad-bd: #fecaca;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --warn-bd: #fde68a;
+    --r: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { overflow: hidden; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--primary);
+    background: var(--bg);
+    padding: 14px 12px;
+  }
+
+  .container { max-width: 650px; margin: 0 auto; }
+
+  .task-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+  .task-chip {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 10px; flex-shrink: 0;
+  }
+  .task-title { font-size: 15px; font-weight: 700; }
+  .task-sub { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+
+  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .sit-chip {
+    font-size: 11px; font-weight: 700; color: var(--accent-d);
+    background: var(--accent-bg); border: 1px solid var(--accent-bd);
+    border-radius: 999px; padding: 2px 10px;
+  }
+  .dots { display: flex; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all .25s ease; }
+  .dot.on { background: var(--accent); transform: scale(1.25); }
+  .dot.ok { background: var(--ok); }
+
+  .sit-card {
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--r);
+    background: var(--gray);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .sit-text { font-size: 13px; line-height: 1.55; margin: 0; }
+
+  .q-line { font-size: 12.5px; font-weight: 700; margin: 0 0 8px; }
+
+  .options { display: flex; flex-direction: column; gap: 6px; }
+
+  .option {
+    display: flex; align-items: flex-start; gap: 9px;
+    width: 100%; text-align: left;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: #fff; padding: 9px 11px;
+    cursor: pointer; font-family: inherit;
+    font-size: 12.5px; line-height: 1.45; color: var(--primary);
+    transition: all .15s ease;
+  }
+  .option:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-bg); transform: translateY(-1px); }
+  .option:disabled { cursor: default; }
+  .option .o-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--border); flex-shrink: 0; margin-top: 2px;
+    transition: all .15s ease;
+  }
+  .option.correct { border-color: var(--ok-bd); background: var(--ok-bg); color: var(--ok); }
+  .option.correct .o-dot { background: var(--ok); border-color: var(--ok); }
+  .option.wrong { border-color: var(--bad-bd); background: var(--bad-bg); color: var(--bad); }
+  .option.wrong .o-dot { background: var(--bad); border-color: var(--bad); }
+
+  .hint-box {
+    display: none;
+    background: var(--warn-bg); border: 1px solid var(--warn-bd); border-left: 3px solid var(--warn);
+    border-radius: 8px; padding: 8px 10px;
+    font-size: 12px; line-height: 1.5; margin-top: 10px;
+  }
+  .hint-box.show { display: block; animation: drop .2s ease; }
+  .hint-box strong { color: var(--warn); }
+
+  /* Одно окно разбора */
+  .review {
+    display: none;
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    background: #fff;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .review.show { display: block; animation: drop .25s ease; }
+
+  .review-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 7px 12px;
+    font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+  .review.ok .review-head { background: var(--ok-bg); color: var(--ok); border-bottom-color: var(--ok-bd); }
+  .review.bad .review-head { background: var(--bad-bg); color: var(--bad); border-bottom-color: var(--bad-bd); }
+
+  .v-chip {
+    font-size: 10.5px; font-weight: 700; text-transform: none; letter-spacing: 0;
+    border-radius: 999px; padding: 2px 10px; white-space: normal; text-align: right;
+  }
+  .review.ok .v-chip { background: #fff; border: 1px solid var(--ok-bd); color: var(--ok); }
+  .review.bad .v-chip { background: #fff; border: 1px solid var(--bad-bd); color: var(--bad); }
+
+  .review-body { padding: 10px 12px; font-size: 12.5px; line-height: 1.55; }
+  .review-body p { margin: 0 0 8px; }
+  .review-body p:last-child { margin: 0; }
+  .review-body .err strong { color: var(--bad); }
+  .review-body .act strong { color: var(--ok); }
+
+  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn {
+    padding: 9px 16px; border-radius: var(--r);
+    font-size: 12.5px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border); background: #fff; color: var(--primary);
+    font-family: inherit; transition: all .15s ease;
+  }
+  .btn:hover { background: var(--gray); border-color: var(--muted); }
+  .btn:focus-visible { outline: 2px solid var(--accent-d); outline-offset: 2px; }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-d); border-color: var(--accent-d); }
+  .btn-ghost { color: var(--muted); }
+
+  .summary {
+    display: none;
+    border: 1px solid var(--ok-bd); border-left: 4px solid var(--ok);
+    border-radius: var(--r); background: var(--ok-bg);
+    padding: 12px 14px; font-size: 12.5px; line-height: 1.55;
+  }
+  .summary.show { display: block; animation: drop .25s ease; }
+  .summary h2 { margin: 0 0 6px; font-size: 14px; color: var(--ok); }
+  .summary p { margin: 0 0 8px; }
+  .summary ul { margin: 0 0 10px; padding-left: 18px; }
+  .summary li { margin-bottom: 4px; }
+
+  @keyframes drop {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @media (max-width: 560px) {
+    body { padding: 10px 8px; }
+    .actions { flex-direction: column; }
+    .btn { width: 100%; }
+    .review-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .v-chip { text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="task-head">
+    <span class="task-chip">Тренажер</span>
+    <span class="task-title">Подумай и проверь себя</span>
+  </div>
+  <p class="task-sub">Три ситуации из практики мониторинга и измерений. Выберите тип ошибки — разбор откроется сразу в одном окне.</p>
+
+  <div id="playArea">
+    <div class="top-row">
+      <span class="sit-chip" id="sitChip">Ситуация 1 из 3</span>
+      <div class="dots" id="dots"></div>
+    </div>
+
+    <div class="sit-card">
+      <p class="sit-text" id="sitText"></p>
+    </div>
+
+    <p class="q-line">В чем основная ошибка?</p>
+    <div class="options" id="options"></div>
+
+    <div class="hint-box" id="hintBox"></div>
+
+    <div class="review" id="review">
+      <div class="review-head">
+        <span>Разбор ситуации</span>
+        <span class="v-chip" id="verdictChip"></span>
+      </div>
+      <div class="review-body" id="reviewBody"></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-ghost" id="hintBtn" onclick="toggleHint()">Подсказка</button>
+      <button class="btn btn-primary" id="nextBtn" style="display:none" onclick="next()">Дальше</button>
+    </div>
+  </div>
+
+  <div class="summary" id="summary">
+    <h2>Тренажер пройден</h2>
+    <p id="sumScore"></p>
+    <ul>
+      <li>Сравнивайте результаты измерений с нормативами и с данными за прошлые периоды и записывайте вывод. Без анализа данные не приводят к решениям.</li>
+      <li>Используйте для измерений только поверенные приборы. Прибор с истекшей поверкой выводят из эксплуатации до получения новых данных.</li>
+      <li>Проверяйте цель по тому показателю, который в нее заложен. Соседние общие объемы могут измениться по другим причинам и исказить вывод.</li>
+    </ul>
+    <button class="btn btn-primary" onclick="restart()">Пройти заново</button>
+  </div>
+
+</div>
+
+<script>
+  const OPTIONS = [
+    { id: 'analysis', text: 'Результаты измерений не проанализированы: нет сравнения с нормативом и динамикой, нет вывода' },
+    { id: 'device', text: 'Средству измерений нельзя доверять: срок поверки истек' },
+    { id: 'criteria', text: 'Цель проверили по показателю, который в нее не заложен' }
+  ];
+
+  const SITS = [
+    {
+      text: 'Эколог получил протокол лаборатории по выбросам от печи. Цифры в норме. Он положил протокол в папку и забыл про него до следующего замера.',
+      correct: 'analysis',
+      hint: 'Проверьте, что происходит с данными после замеров: сравнивает ли их кто-то с нормативом и с прошлыми периодами.',
+      error: 'Результаты измерений не проанализированы. Протокол положили в папку, цифры не сравнили с нормативом и с данными за прошлые месяцы, вывод не зафиксировали. Рост концентраций между замерами останется незамеченным.',
+      action: 'После получения протокола сравните показатели с нормативом и с результатами прошлых периодов. Зафиксируйте вывод в записи. Если значения растут, спланируйте действия до следующего замера, а не после того, как превышение уже попадет в отчет.'
+    },
+    {
+      text: 'На площадке накопления отходов стоят весы для взвешивания контейнеров со стеклобоем. Поверка весов закончилась два месяца назад, но кладовщик продолжает их использовать.',
+      correct: 'device',
+      hint: 'Что подтверждает, что показаниям прибора можно доверять?',
+      error: 'Используют весы с истекшей поверкой. Их показания не подтверждают массу отходов: на них нельзя опереться в отчетности и показать аудитору как достоверные данные.',
+      action: 'Выведите весы из эксплуатации и передайте их на поверку. На период поверки организуйте взвешивание исправным поверенным прибором. Внесите сроки поверки всех средств измерений в план мониторинга и проверяйте их заранее, чтобы разрывов в данных не было.'
+    },
+    {
+      text: 'В целях на год указано «снизить потери шихты». В конце года эколог смотрит на общий объем закупок шихты и делает вывод, что цель достигнута, потому что закупок стало меньше.',
+      correct: 'criteria',
+      hint: 'По какому показателю поставлена цель? От чего еще может зависеть объем закупок?',
+      error: 'Цель проверили по показателю, который в нее не заложен. Общий объем закупок мог снизиться из-за падения производства, а не из-за сокращения потерь. Вывод о достижении цели не подтвержден данными.',
+      action: 'Сравните фактические потери с удельным показателем, заложенным в цель: потери на единицу продукции. Возьмите данные о производстве и о потерях за один и тот же период. Делайте вывод о цели только после этого сравнения.'
+    }
+  ];
+
+  let idx = 0;
+  let answered = false;
+  let firstTry = 0;
+  const dotState = [null, null, null];
+
+  const $ = id => document.getElementById(id);
+
+  function renderSit() {
+    const s = SITS[idx];
+    answered = false;
+
+    $('sitChip').textContent = `Ситуация ${idx + 1} из ${SITS.length}`;
+    $('sitText').textContent = s.text;
+
+    const dots = $('dots');
+    dots.innerHTML = '';
+    SITS.forEach((_, i) => {
+      const d = document.createElement('span');
+      d.className = 'dot' + (i === idx ? ' on' : '') + (dotState[i] === true ? ' ok' : '');
+      dots.appendChild(d);
+    });
+
+    const wrap = $('options');
+    wrap.innerHTML = '';
+    OPTIONS.forEach(o => {
+      const b = document.createElement('button');
+      b.className = 'option';
+      b.dataset.id = o.id;
+      b.innerHTML = `<span class="o-dot"></span><span>${o.text}</span>`;
+      b.onclick = () => pick(o.id, b);
+      wrap.appendChild(b);
+    });
+
+    $('hintBox').className = 'hint-box';
+    $('hintBox').innerHTML = '<strong>Подсказка.</strong> ' + s.hint;
+    $('hintBtn').style.display = 'inline-block';
+    $('review').className = 'review';
+    $('review').innerHTML = '<div class="review-head"><span>Разбор ситуации</span><span class="v-chip" id="verdictChip"></span></div><div class="review-body" id="reviewBody"></div>';
+    $('nextBtn').style.display = 'none';
+    resizeIframe();
+  }
+
+  function pick(id, btn) {
+    if (answered) return;
+    answered = true;
+    const s = SITS[idx];
+    const isOk = id === s.correct;
+    if (isOk) { firstTry++; dotState[idx] = true; }
+
+    document.querySelectorAll('.option').forEach(o => {
+      o.disabled = true;
+      if (o.dataset.id === s.correct) o.classList.add('correct');
+      else if (o === btn) o.classList.add('wrong');
+    });
+
+    const correctText = OPTIONS.find(o => o.id === s.correct).text;
+    const review = $('review');
+    review.className = 'review show ' + (isOk ? 'ok' : 'bad');
+    $('verdictChip').textContent = isOk ? 'Ваш ответ верный' : 'Ваш ответ неверный. Верно: ' + correctText;
+    $('reviewBody').innerHTML = `
+      <p class="err"><strong>Ошибка в ситуации.</strong> ${s.error}</p>
+      <p class="act"><strong>Как правильно.</strong> ${s.action}</p>`;
+
+    $('hintBtn').style.display = 'none';
+    $('hintBox').classList.remove('show');
+    const nb = $('nextBtn');
+    nb.style.display = 'inline-block';
+    nb.textContent = idx === SITS.length - 1 ? 'Итог' : 'Дальше';
+
+    [...$('dots').children].forEach((d, i) => {
+      d.className = 'dot' + (i === idx ? ' on' : '') + (dotState[i] === true ? ' ok' : '');
+    });
+    resizeIframe();
+  }
+
+  function toggleHint() {
+    $('hintBox').classList.toggle('show');
+    resizeIframe();
+  }
+
+  function next() {
+    if (idx === SITS.length - 1) {
+      $('playArea').style.display = 'none';
+      $('sumScore').textContent = `Ошибку верно определили с первого раза: ${firstTry} из ${SITS.length}. Разбор каждой ситуации останется доступен при повторном прохождении.`;
+      $('summary').classList.add('show');
+      resizeIframe();
+      return;
+    }
+    idx++;
+    renderSit();
+  }
+
+  function restart() {
+    idx = 0;
+    firstTry = 0;
+    dotState.fill(null);
+    $('summary').classList.remove('show');
+    $('playArea').style.display = 'block';
+    renderSit();
+  }
+
+  function resizeIframe() {
+    if (window.parentIFrame && typeof window.parentIFrame.size === 'function') {
+      window.parentIFrame.size();
+    }
+  }
+
+  window.addEventListener('load', () => {
+    renderSit();
+    resizeIframe();
+    setTimeout(resizeIframe, 200);
+  });
+
+  if ('ResizeObserver' in window) {
+    const container = document.querySelector('.container');
+    if (container) {
+      let t;
+      new ResizeObserver(() => {
+        clearTimeout(t);
+        t = setTimeout(resizeIframe, 50);
+      }).observe(container);
+    }
+  }
+</script>
+
+</body>
+</html>
