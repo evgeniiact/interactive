@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<title>Обход участка по форме Ф.19</title>
+<style>
+  :root {
+    --primary: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #ffffff;
+    --gray: #f8fafc;
+    --accent: #2563eb;
+    --accent-d: #1d4ed8;
+    --accent-bg: #eff6ff;
+    --accent-bd: #bfdbfe;
+    --ok: #16a34a;
+    --ok-d: #166534;
+    --ok-bg: #f0fdf4;
+    --ok-bd: #bbf7d0;
+    --bad: #dc2626;
+    --bad-d: #991b1b;
+    --bad-bg: #fef2f2;
+    --bad-bd: #fecaca;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --warn-bd: #fde68a;
+    --r: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  /* Атрибут hidden должен побеждать любые display-правила компонентов */
+  [hidden] { display: none !important; }
+
+  html, body { overflow: hidden; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--primary);
+    background: var(--bg);
+    padding: 14px 12px;
+  }
+
+  .container { width: 100%; max-width: 900px; margin: 0 auto; }
+
+  /* Шапка формы */
+  .form-head {
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    background: linear-gradient(120deg, var(--gray), #fff 60%);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+  }
+
+  .fh-title { font-size: 15px; font-weight: 800; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .fh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; font-size: 12px; }
+  .fh-grid b { color: var(--muted); font-weight: 600; }
+
+  .fh-badge {
+    align-self: start;
+    text-align: center;
+    border: 1px solid var(--accent-bd);
+    background: var(--accent-bg);
+    color: var(--accent-d);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .fh-badge small { display: block; font-weight: 600; color: var(--muted); font-size: 10.5px; }
+
+  .top-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+
+  .steps { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; min-width: 220px; }
+  .step {
+    font-size: 11px; color: var(--muted);
+    background: var(--gray); border: 1px solid var(--border);
+    border-radius: 999px; padding: 3px 10px 3px 4px;
+    display: inline-flex; align-items: center; gap: 6px;
+    line-height: 1.4;
+  }
+  .step b {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    font-size: 9.5px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .progress-chip {
+    font-size: 11px; font-weight: 700; color: var(--accent-d);
+    background: var(--accent-bg); border: 1px solid var(--accent-bd);
+    border-radius: 999px; padding: 3px 11px; white-space: nowrap; transition: all .25s;
+  }
+  .progress-chip.full { color: var(--ok-d); background: var(--ok-bg); border-color: var(--ok-bd); }
+
+  /* Вкладки разделов */
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+
+  .tab {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 7px 8px;
+    text-align: left;
+    transition: all .15s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tab:hover { border-color: var(--accent); background: var(--gray); }
+  .tab.active { border-color: var(--accent); background: var(--accent-bg); box-shadow: inset 0 -2px 0 var(--accent); }
+
+  .tab-top { display: flex; align-items: center; gap: 6px; }
+  .tab-num {
+    width: 18px; height: 18px; border-radius: 5px;
+    background: var(--gray); border: 1px solid var(--border);
+    color: var(--muted); font-size: 10.5px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .tab.active .tab-num { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tab-title { font-size: 11px; font-weight: 700; line-height: 1.25; }
+
+  .tab-ind {
+    align-self: flex-start;
+    font-size: 10px; font-weight: 700;
+    color: var(--muted); background: var(--gray);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 0 8px; line-height: 1.6;
+  }
+  .tab-ind.done-ok { color: var(--ok-d); background: var(--ok-bg); border-color: var(--ok-bd); }
+  .tab-ind.done-warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn-bd); }
+
+  /* Секция */
+  .sec { display: none; }
+  .sec.show { display: block; animation: drop .25s ease; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+  .sec-intro {
+    font-size: 12px; color: var(--muted);
+    background: var(--gray); border: 1px dashed var(--border);
+    border-radius: 8px; padding: 7px 10px; margin-bottom: 8px;
+  }
+  .sec-intro b { color: var(--primary); font-weight: 700; }
+
+  /* Таблица формы */
+  .fhead, .frow {
+    display: grid;
+    grid-template-columns: 34px 1fr repeat(3, 46px) 190px;
+    gap: 6px;
+    align-items: start;
+  }
+
+  .fhead {
+    font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--muted);
+    padding: 0 2px 5px;
+  }
+  .fhead .h-st { text-align: center; }
+
+  .frow {
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    background: #fff;
+    padding: 9px 10px;
+    margin-bottom: 7px;
+    transition: border-color .2s, background .2s;
+  }
+
+  .frow.good { border-color: var(--ok-bd); background: var(--ok-bg); }
+  .frow.bad { border-color: var(--bad-bd); background: var(--bad-bg); }
+
+  .c-num { font-size: 11.5px; font-weight: 800; color: var(--muted); padding-top: 2px; }
+
+  .req { font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+  .obs { font-size: 11.5px; color: var(--muted); font-style: italic; margin-top: 3px; line-height: 1.45; }
+  .obs::before { content: 'На участке: '; font-style: normal; font-weight: 700; color: var(--accent-d); }
+
+  .c-status { grid-column: 3 / 6; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+  .c-st {
+    height: 32px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    color: transparent;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    transition: all .15s ease;
+    padding: 0;
+  }
+  .c-st:hover { border-color: var(--accent); background: var(--accent-bg); }
+  .c-st.on { color: var(--primary); background: var(--accent-bg); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .c-st .lb { display: none; font-size: 10.5px; font-weight: 700; }
+  .frow.locked .c-st { cursor: default; pointer-events: none; }
+
+  .c-com select {
+    width: 100%;
+    padding: 6px 7px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.35;
+    background: #fff;
+    color: var(--primary);
+    cursor: pointer;
+  }
+  .c-com select:focus { outline: 2px solid var(--accent-bd); border-color: var(--accent); }
+  .frow.locked select { pointer-events: none; opacity: .85; }
+
+  .row-exp {
+    grid-column: 1 / -1;
+    display: none;
+    font-size: 11.5px;
+    line-height: 1.5;
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin-top: 2px;
+  }
+  .row-exp.show { display: block; animation: drop .2s ease; }
+  .row-exp.e-bad { background: #fff; border: 1px solid var(--bad-bd); color: var(--bad-d); }
+  .row-exp.e-ok { background: #fff; border: 1px solid var(--ok-bd); color: var(--ok-d); }
+  .row-exp strong { font-weight: 800; }
+
+  /* Кнопки секции */
+  .sec-actions { display: flex; gap: 8px; margin: 10px 0 4px; flex-wrap: wrap; }
+  .btn {
+    padding: 8px 16px; border-radius: var(--r);
+    font-size: 12.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border); background: #fff; color: var(--primary);
+    font-family: inherit; transition: all .15s ease;
+    text-decoration: none;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn:hover { background: var(--gray); border-color: var(--muted); }
+  .btn:focus-visible { outline: 2px solid var(--accent-d); outline-offset: 2px; }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-d); border-color: var(--accent-d); }
+  .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .btn-ok:hover { background: var(--ok-d); border-color: var(--ok-d); }
+  .btn-ghost { color: var(--muted); }
+  .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  .sec-verdict { display: none; font-size: 12px; font-weight: 600; margin-top: 8px; padding: 7px 10px; border-radius: 8px; }
+  .sec-verdict.show { display: block; animation: drop .2s ease; }
+  .sec-verdict.v-ok { background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok-d); }
+  .sec-verdict.v-warn { background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn); }
+
+  /* Кнопка итогового разбора */
+  .final-launch {
+    display: none;
+    margin-top: 12px;
+    align-items: center;
+    gap: 12px;
+    border: 1px solid var(--ok-bd);
+    background: linear-gradient(120deg, var(--ok-bg), #fff 70%);
+    border-radius: var(--r);
+    padding: 12px 14px;
+    flex-wrap: wrap;
+    animation: drop .3s ease;
+  }
+  .final-launch.show { display: flex; }
+
+  .fl-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--ok); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(22,163,74,.35);
+  }
+  .fl-icon svg { width: 20px; height: 20px; }
+  .fl-text { flex: 1; min-width: 200px; }
+  .fl-title { font-size: 13.5px; font-weight: 800; }
+  .fl-sub { font-size: 11.5px; color: var(--muted); }
+
+  /* Модальное окно итогового разбора */
+  .modal { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal.open { display: flex; }
+  .modal-scrim { position: absolute; inset: 0; background: rgba(15,23,42,.55); backdrop-filter: blur(2px); animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal-panel {
+    position: relative;
+    width: 100%; max-width: 640px;
+    max-height: min(660px, 88vh);
+    display: flex; flex-direction: column;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(15,23,42,.35);
+    animation: rise .25s ease;
+    overflow: hidden;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+
+  .modal-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--gray);
+    flex-wrap: wrap;
+  }
+  .modal-chip {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    color: #fff; background: var(--ok); border-radius: 999px; padding: 2px 10px;
+  }
+  .modal-title { font-size: 14.5px; font-weight: 800; flex: 1; }
+  .modal-close {
+    width: 30px; height: 30px; border-radius: 8px;
+    border: 1px solid var(--border); background: #fff; cursor: pointer;
+    font-size: 15px; color: var(--muted);
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+  }
+  .modal-close:hover { background: var(--bad-bg); color: var(--bad); border-color: var(--bad-bd); }
+
+  .modal-body { padding: 14px; overflow-y: auto; }
+  .modal-body::-webkit-scrollbar { width: 9px; }
+  .modal-body::-webkit-scrollbar-track { background: var(--gray); border-radius: 5px; }
+  .modal-body::-webkit-scrollbar-thumb { background: var(--ok-bd); border-radius: 5px; border: 2px solid var(--gray); }
+  .modal-body::-webkit-scrollbar-thumb:hover { background: var(--ok); }
+
+  .r-sub { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+
+  .plan-item {
+    display: flex; gap: 9px; align-items: flex-start;
+    border: 1px solid var(--bad-bd); background: var(--bad-bg);
+    border-radius: 8px; padding: 8px 10px; margin-bottom: 6px;
+    font-size: 12px; line-height: 1.5;
+  }
+  .plan-num {
+    flex-shrink: 0; font-size: 10.5px; font-weight: 800;
+    color: #fff; background: var(--bad); border-radius: 5px; padding: 1px 6px; margin-top: 1px;
+  }
+  .plan-note {
+    display: flex; gap: 9px; align-items: flex-start;
+    border: 1px solid var(--ok-bd); background: var(--ok-bg);
+    border-radius: 8px; padding: 8px 10px; margin: 8px 0 12px;
+    font-size: 12px; line-height: 1.5; color: var(--ok-d);
+  }
+  .plan-note .plan-num { background: var(--ok); }
+
+  .result-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .result-note { font-size: 11px; color: var(--muted); margin: 8px 0 0; }
+
+  @media (max-width: 720px) {
+    body { padding: 10px 8px; }
+    .form-head { grid-template-columns: 1fr; }
+    .fh-badge { justify-self: start; }
+    .fh-grid { grid-template-columns: 1fr; }
+    .tabs { grid-template-columns: 1fr 1fr; }
+    .fhead { display: none; }
+    .frow { grid-template-columns: 30px 1fr; }
+    .c-status { grid-column: 1 / -1; }
+    .c-st { height: auto; padding: 7px 4px; font-size: 11px; }
+    .c-st .lb { display: inline; }
+    .c-com { grid-column: 1 / -1; }
+    .final-launch { flex-direction: column; align-items: stretch; text-align: center; }
+    .final-launch .btn { justify-content: center; }
+    .result-actions { flex-direction: column; align-items: stretch; }
+    .result-actions .btn { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="form-head">
+    <div>
+      <div class="fh-title">Чек-лист по проверке требований экологии</div>
+      <div class="fh-grid">
+        <span><b>Дата и место:</b> завод «Стекло», ремонтный участок</span>
+        <span><b>Проверяющая группа:</b> инженер по ООС, мастер участка</span>
+      </div>
+    </div>
+    <div class="fh-badge">Ф.19<small>Версия 1 · 10.09.2026</small></div>
+  </div>
+
+  <div class="top-line">
+    <div class="steps">
+      <span class="step"><b>1</b>Прочитайте наблюдение в строке</span>
+      <span class="step"><b>2</b>Поставьте ✕ в колонке статуса</span>
+      <span class="step"><b>3</b>Выберите комментарий или оставьте пустым</span>
+      <span class="step"><b>4</b>Нажмите «Проверить раздел» и разберите пояснения</span>
+      <span class="step"><b>5</b>Откройте итоговый разбор после всех разделов</span>
+    </div>
+    <span class="progress-chip" id="chip">Проверено разделов: 0 из 4</span>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div id="sections"></div>
+
+  <div class="final-launch" id="finalLaunch">
+    <div class="fl-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    </div>
+    <div class="fl-text">
+      <div class="fl-title">Все четыре раздела проверены</div>
+      <div class="fl-sub">В итоговом разборе: выписка замечаний для плана действий и шаблон формы для реального обхода.</div>
+    </div>
+    <button class="btn btn-ok" onclick="openResult()">Открыть итоговый разбор</button>
+  </div>
+
+</div>
+
+<!-- Модальное окно итогового разбора -->
+<div class="modal" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="modal-scrim" onclick="closeResult()"></div>
+  <div class="modal-panel">
+    <div class="modal-head">
+      <span class="modal-chip">Итог обхода</span>
+      <span class="modal-title" id="resultTitle">Что переносим в план действий</span>
+      <button class="modal-close" onclick="closeResult()" aria-label="Закрыть итоговый разбор">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="r-sub">В план попадают только реальные несоответствия, которые нельзя устранить за минуту на месте.</p>
+      <div class="plan-item"><span class="plan-num">1.7</span><span>Треснут поддон под бочкой № 2 с маслом. Заменить до 10.12, ответственный – механик. Фото приложено к чек-листу.</span></div>
+      <div class="plan-item"><span class="plan-num">2.2</span><span>Проход к огнетушителю у входа заставлен пустыми поддонами. Освободить и нанести разметку до 05.12, ответственный – мастер участка.</span></div>
+      <div class="plan-item"><span class="plan-num">3.1</span><span>Неучтенная точка выброса: сварочный пост с вытяжкой. Передать данные для актуализации инвентаризации, ответственный – эколог.</span></div>
+      <div class="plan-item"><span class="plan-num">4.1</span><span>Нет паспорта безопасности на новую смывку для деталей. Запросить у поставщика через отдел закупок до 08.12.</span></div>
+      <div class="plan-note"><span class="plan-num">1.4</span><span>Нарушение сортировки в план не попало: работник устранил его на месте при обходе, в чек-листе стоит статус «выполняется» и комментарий об устранении.</span></div>
+      <div class="result-actions">
+        <a class="btn btn-primary" href="F19-checklist.xlsx" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Скачать шаблон формы Ф.19
+        </a>
+        <button class="btn" onclick="resetAll()">Сбросить и пройти заново</button>
+      </div>
+      <p class="result-note">Шаблон – пустая форма Ф.19 с четырьмя разделами. Возьмите ее на реальный обход и заполняйте наблюдения на площадке.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SECTIONS = [
+    {
+      title: 'Рабочая зона, отходы, химические вещества',
+      intro: 'Осматриваем контейнеры, площадку накопления отходов, аварийные комплекты и места хранения химических веществ ремонтного участка.',
+      rows: [
+        { num: '1.3', req: 'Наличие маркировки контейнеров для отходов',
+          obs: 'все контейнеры подписаны, таблички читаются.',
+          status: 'ok', comment: '',
+          opts: ['Записать: таблички прочитать сложно, нужна переклейка', 'Выписать замечание мастеру за состояние маркировки'],
+          explain: 'Маркировка на месте и читается, требование выполнено. Комментарий не нужен: фиксировать и устранять нечего.' },
+        { num: '1.4', req: 'Соблюдение инструкции по сортировке отходов, все отходы находятся в соответствующих контейнерах',
+          obs: 'в баке с картоном лежала промасленная ветошь. Рабочий переложил ее при вас.',
+          status: 'ok', comment: 'Устранено на месте при обходе, в план действий не выносим',
+          opts: ['Вынести в план действий: нарушение сортировки', 'Без комментария: рабочий сам убрал ветошь'],
+          explain: 'Работник устранил нарушение при вас, значит на момент проверки сортировка соблюдена и статус – «выполняется». В комментарии зафиксируйте устранение на месте, чтобы замечание не попало в план действий.' },
+        { num: '1.7', req: 'Нет аварийных утечек или проливов. Обратить внимание: нет ли перелива из удерживающего поддона',
+          obs: 'под бочкой с маслом треснут поддон, масло пока не вытекает.',
+          status: 'bad', comment: 'Треснут поддон под бочкой № 2. Сделано фото. Заменить до 10.12, отв. механик',
+          opts: ['Масло не вытекает – наблюдать за поддоном неделю', 'Заменить поддон при возможности, срок и ответственного уточнить позже'],
+          explain: 'Треснутый поддон под бочкой – условие будущего пролива и загрязнения почвы, поэтому требование не выполняется, даже если масло еще не вытекло. Устранение требует времени и закупки, значит замечание идет в план действий со сроком и ответственным.' },
+        { num: '1.9', req: 'Комплект для демеркуризации и ведро для обработки химическим демеркуризатором находятся в установленном месте',
+          obs: 'на участке стоят только светодиодные лампы, ртутных нет.',
+          status: 'na', comment: 'Ртутные лампы на участке не используются',
+          opts: ['Комплект для демеркуризации при обходе не обнаружен', 'Проверить наличие комплекта на центральном складе'],
+          explain: 'Ртутных ламп на участке нет, значит требование о комплекте для демеркуризации к нему не относится. Ставьте «не применяется» и поясните причину в комментарии, чтобы статус не вызывал вопросов на следующем обходе.' }
+      ]
+    },
+    {
+      title: 'Пожар: защита и эвакуация',
+      intro: 'Проверяем огнетушители, гидранты и эвакуационные выходы в корпусе ремонтного участка.',
+      rows: [
+        { num: '2.2', req: 'Легкий доступ к огнетушителям и гидрантам',
+          obs: 'проход к огнетушителю у входа заставлен пустыми поддонами.',
+          status: 'bad', comment: 'Проход заставлен поддонами. Сделано фото. Освободить и нанести разметку до 05.12, отв. мастер',
+          opts: ['Поддоны уберут к концу смены, фиксировать не нужно', 'Доступ к огнетушителю затруднен, но возможен – замечание не критично'],
+          explain: 'Проход к средству пожаротушения загроможден, требование не выполняется. Освобождение прохода и нанесение разметки занимают время и требуют ответственного, поэтому замечание переносим в план действий.' }
+      ]
+    },
+    {
+      title: 'Выбросы в атмосферный воздух',
+      intro: 'Сверяем фактические источники выбросов участка с данными инвентаризации.',
+      rows: [
+        { num: '3.1', req: 'Учтены все точки выбросов. Обратить внимание: точки соответствуют инвентаризации',
+          obs: 'появился новый сварочный пост с вытяжкой, которого нет в инвентаризации.',
+          status: 'bad', comment: 'Неучтенная точка выброса (сварочный пост). Передать данные для актуализации инвентаризации, отв. эколог',
+          opts: ['Сварочный пост временный, в инвентаризацию не включаем', 'Выбросы поста незначительные, учет не требуется'],
+          explain: 'Источник, которого нет в инвентаризации, означает неучтенные и ненормированные выбросы. Требование не выполняется: нужны не только отметка в чек-листе, но и передача данных для актуализации инвентаризации.' }
+      ]
+    },
+    {
+      title: 'Документы и коммуникация',
+      intro: 'Проверяем паспорта безопасности, инструкции и записи ознакомления, доступные на участке.',
+      rows: [
+        { num: '4.1', req: 'На все используемые на производстве химические вещества имеется паспорт безопасности',
+          obs: 'используют новую смывку для деталей, паспорта безопасности у мастера нет.',
+          status: 'bad', comment: 'Нет паспорта безопасности на новую смывку. Запросить у поставщика через закупки до 08.12',
+          opts: ['Смывку применяют редко, паспорт не требуется', 'Мастер поищет паспорт в своих папках позже'],
+          explain: 'Работа без паспорта безопасности оставляет работников без знаний об опасности вещества и мерах защиты. Требование не выполняется: паспорт запрашивают у поставщика через закупки, со сроком и ответственным.' },
+        { num: '4.2', req: 'Имеются инструкции по обращению с отходами',
+          obs: 'актуальная инструкция висит на стенде, лист ознакомления подписан.',
+          status: 'ok', comment: '',
+          opts: ['Инструкция требует повторного согласования', 'Продублировать инструкцию на рабочем месте мастера'],
+          explain: 'Инструкция доступна и актуальна, работники ознакомлены под подпись – требование выполнено. Комментарий не нужен.' }
+      ]
+    }
+  ];
+
+  const ST_LABEL = { ok: 'Выполняется', bad: 'Не выполняется', na: 'Не применяется' };
+  const ST_ORDER = ['ok', 'bad', 'na'];
+
+  const state = SECTIONS.map(s => ({
+    rows: s.rows.map(() => ({ status: null, comment: '' })),
+    done: null,
+    correct: null,
+    checkedOnce: false
+  }));
+
+  let activeSec = 0;
+
+  const tabsEl = document.getElementById('tabs');
+  const sectionsEl = document.getElementById('sections');
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function uniqueOpts(r) {
+    const list = r.opts.slice();
+    if (r.comment !== '' && !list.includes(r.comment)) list.push(r.comment);
+    return list;
+  }
+
+  function build() {
+    tabsEl.innerHTML = '';
+    sectionsEl.innerHTML = '';
+
+    SECTIONS.forEach((sec, si) => {
+      const tab = document.createElement('button');
+      tab.className = 'tab' + (si === activeSec ? ' active' : '');
+      tab.dataset.sec = si;
+      tab.innerHTML = `
+        <span class="tab-top"><span class="tab-num">${si + 1}</span><span class="tab-title">${sec.title}</span></span>
+        <span class="tab-ind" data-ind="${si}">0/${sec.rows.length}</span>`;
+      tab.onclick = () => switchSec(si);
+      tabsEl.appendChild(tab);
+
+      const wrap = document.createElement('div');
+      wrap.className = 'sec' + (si === activeSec ? ' show' : '');
+      wrap.dataset.sec = si;
+
+      let rowsHtml = `
+        <div class="fhead">
+          <span>№</span><span>Требование и что вы видите на участке</span>
+          <span class="h-st">Выполн.</span><span class="h-st">Не вып.</span><span class="h-st">Не прим.</span>
+          <span>Комментарий</span>
+        </div>`;
+
+      sec.rows.forEach((r, ri) => {
+        rowsHtml += `
+        <div class="frow" data-sec="${si}" data-row="${ri}">
+          <div class="c-num">${r.num}</div>
+          <div class="c-req">
+            <div class="req">${r.req}</div>
+            <div class="obs">${r.obs}</div>
+          </div>
+          <div class="c-status">
+            ${ST_ORDER.map(st => `<button class="c-st" data-st="${st}" title="${ST_LABEL[st]}" onclick="setStatus(${si},${ri},'${st}')"><span class="mk">✕</span><span class="lb">${ST_LABEL[st]}</span></button>`).join('')}
+          </div>
+          <div class="c-com">
+            <select onchange="setComment(${si},${ri},this.value)">
+              <option value="">– без комментария –</option>
+              ${uniqueOpts(r).map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="row-exp" data-exp></div>
+        </div>`;
+      });
+
+      wrap.innerHTML = `
+        <div class="sec-intro"><b>Раздел ${si + 1}.</b> ${sec.intro}</div>
+        ${rowsHtml}
+        <div class="sec-actions">
+          <button class="btn btn-primary" onclick="checkSection(${si})">Проверить раздел</button>
+          <button class="btn btn-ok" data-sample="${si}" hidden onclick="showSample(${si})">Показать образец заполнения</button>
+          <button class="btn btn-ghost" onclick="clearSection(${si})">Очистить раздел</button>
+        </div>
+        <div class="sec-verdict" data-verdict></div>`;
+      sectionsEl.appendChild(wrap);
+    });
+  }
+
+  function switchSec(si) {
+    activeSec = si;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', +t.dataset.sec === si));
+    document.querySelectorAll('.sec').forEach(s => s.classList.toggle('show', +s.dataset.sec === si));
+    resizeIframe();
+  }
+
+  function setStatus(si, ri, st) {
+    const stt = state[si];
+    if (stt.done) return;
+    stt.rows[ri].status = stt.rows[ri].status === st ? null : st;
+    paintRow(si, ri);
+    updateIndicators();
+    resizeIframe();
+  }
+
+  function setComment(si, ri, val) {
+    const stt = state[si];
+    if (stt.done) return;
+    stt.rows[ri].comment = val;
+    updateIndicators();
+  }
+
+  function paintRow(si, ri) {
+    const row = document.querySelector(`.frow[data-sec="${si}"][data-row="${ri}"]`);
+    const st = state[si].rows[ri].status;
+    row.querySelectorAll('.c-st').forEach(b => b.classList.toggle('on', b.dataset.st === st));
+  }
+
+  function updateIndicators() {
+    let doneCount = 0;
+    SECTIONS.forEach((sec, si) => {
+      const stt = state[si];
+      const filled = stt.rows.filter(r => r.status).length;
+      const ind = document.querySelector(`[data-ind="${si}"]`);
+      if (stt.done === 'checked') {
+        ind.textContent = stt.correct ? '✓ верно' : '! есть ошибки';
+        ind.className = 'tab-ind ' + (stt.correct ? 'done-ok' : 'done-warn');
+        doneCount++;
+      } else if (stt.done === 'sample') {
+        ind.textContent = '✓ образец';
+        ind.className = 'tab-ind done-ok';
+        doneCount++;
+      } else {
+        ind.textContent = `${filled}/${sec.rows.length}`;
+        ind.className = 'tab-ind';
+      }
+    });
+    const chip = document.getElementById('chip');
+    chip.textContent = `Проверено разделов: ${doneCount} из 4`;
+    chip.classList.toggle('full', doneCount === 4);
+    document.getElementById('finalLaunch').classList.toggle('show', doneCount === 4);
+  }
+
+  function lockSection(si, lock) {
+    document.querySelectorAll(`.frow[data-sec="${si}"]`).forEach(r => r.classList.toggle('locked', lock));
+  }
+
+  function checkSection(si) {
+    const sec = SECTIONS[si];
+    const stt = state[si];
+    const firstCheck = !stt.checkedOnce;
+    let allGood = true;
+
+    sec.rows.forEach((r, ri) => {
+      const row = document.querySelector(`.frow[data-sec="${si}"][data-row="${ri}"]`);
+      const my = stt.rows[ri];
+      const good = my.status === r.status && my.comment === r.comment;
+      if (!good) allGood = false;
+      row.classList.remove('good', 'bad');
+      row.classList.add(good ? 'good' : 'bad');
+      const exp = row.querySelector('[data-exp]');
+      if (good) {
+        exp.className = 'row-exp e-ok show';
+        exp.innerHTML = `<strong>Верно.</strong> ${r.explain}`;
+      } else {
+        exp.className = 'row-exp e-bad show';
+        const parts = [];
+        if (my.status !== r.status) parts.push(`статус: ${my.status ? '«' + ST_LABEL[my.status] + '»' : 'не отмечен'}, а нужно «${ST_LABEL[r.status]}»`);
+        if (my.comment !== r.comment) parts.push(r.comment ? 'комментарий не отражает действие, срок и ответственного' : 'комментарий не нужен');
+        exp.innerHTML = `<strong>Ошибка.</strong> Проверьте: ${parts.join('; ')}. ${r.explain}`;
+      }
+    });
+
+    stt.done = 'checked';
+    stt.correct = allGood;
+    stt.checkedOnce = true;
+    lockSection(si, true);
+
+    document.querySelector(`[data-sample="${si}"]`).hidden = false;
+
+    const v = document.querySelector(`.sec[data-sec="${si}"] [data-verdict]`);
+    v.className = 'sec-verdict show ' + (allGood ? 'v-ok' : 'v-warn');
+    v.textContent = (allGood
+      ? 'Раздел заполнен верно. Все статусы и комментарии совпадают с образцом.'
+      : 'В разделе есть ошибки. Разберите пояснения под строками: статус и комментарий должны отражать то, что вы увидели на участке.')
+      + (firstCheck ? ' Кнопка «Показать образец заполнения» теперь доступна для сверки.' : '');
+
+    updateIndicators();
+    resizeIframe();
+  }
+
+  function showSample(si) {
+    const sec = SECTIONS[si];
+    const stt = state[si];
+
+    sec.rows.forEach((r, ri) => {
+      stt.rows[ri].status = r.status;
+      stt.rows[ri].comment = r.comment;
+      const row = document.querySelector(`.frow[data-sec="${si}"][data-row="${ri}"]`);
+      row.querySelector('select').value = r.comment;
+      paintRow(si, ri);
+      row.classList.remove('bad');
+      row.classList.add('good');
+      const exp = row.querySelector('[data-exp]');
+      exp.className = 'row-exp e-ok show';
+      exp.innerHTML = `<strong>Почему так.</strong> ${r.explain}`;
+    });
+
+    stt.done = 'sample';
+    stt.correct = true;
+    stt.checkedOnce = true;
+    lockSection(si, true);
+    document.querySelector(`[data-sample="${si}"]`).hidden = true;
+
+    const v = document.querySelector(`.sec[data-sec="${si}"] [data-verdict]`);
+    v.className = 'sec-verdict show v-ok';
+    v.textContent = 'Показан образец заполнения раздела. Сравните его со своими ответами в других разделах.';
+
+    updateIndicators();
+    resizeIframe();
+  }
+
+  function clearSection(si) {
+    const stt = state[si];
+    stt.rows = SECTIONS[si].rows.map(() => ({ status: null, comment: '' }));
+    stt.done = null;
+    stt.correct = null;
+    lockSection(si, false);
+    document.querySelectorAll(`.frow[data-sec="${si}"]`).forEach((row, ri) => {
+      row.classList.remove('good', 'bad');
+      row.querySelector('select').value = '';
+      row.querySelector('[data-exp]').className = 'row-exp';
+      paintRow(si, ri);
+    });
+    const v = document.querySelector(`.sec[data-sec="${si}"] [data-verdict]`);
+    v.className = 'sec-verdict';
+    updateIndicators();
+    resizeIframe();
+  }
+
+  /* Итоговый разбор в модальном окне */
+  const resultModal = document.getElementById('resultModal');
+
+  function openResult() {
+    resultModal.classList.add('open');
+    document.querySelector('.modal-close').focus();
+    resizeIframe();
+  }
+
+  function closeResult() {
+    resultModal.classList.remove('open');
+    resizeIframe();
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && resultModal.classList.contains('open')) closeResult();
+  });
+
+  function resetAll() {
+    closeResult();
+    SECTIONS.forEach((s, si) => {
+      state[si].checkedOnce = false;
+      document.querySelector(`[data-sample="${si}"]`).hidden = true;
+      clearSection(si);
+    });
+    switchSec(0);
+    resizeIframe();
+  }
+
+  function resizeIframe() {
+    if (window.parentIFrame && typeof window.parentIFrame.size === 'function') {
+      window.parentIFrame.size();
+    }
+  }
+
+  window.addEventListener('load', () => {
+    build();
+    updateIndicators();
+    resizeIframe();
+    setTimeout(resizeIframe, 250);
+  });
+
+  if ('ResizeObserver' in window) {
+    let t;
+    new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(document.querySelector('.container'));
+  }
+</script>
+
+</body>
+</html>
