@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<title>Аудит на площадке: классификация находок</title>
+<style>
+  :root {
+    --primary: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #ffffff;
+    --gray: #f8fafc;
+    --accent: #2563eb;
+    --accent-d: #1d4ed8;
+    --accent-bg: #eff6ff;
+    --accent-bd: #bfdbfe;
+    --ok: #16a34a;
+    --ok-d: #166534;
+    --ok-bg: #f0fdf4;
+    --ok-bd: #bbf7d0;
+    --bad: #dc2626;
+    --bad-d: #991b1b;
+    --bad-bg: #fef2f2;
+    --bad-bd: #fecaca;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --warn-bd: #fde68a;
+    --insp: #0e7490; --insp-bg: #ecfeff; --insp-bd: #a5f3fc;
+    --doc: #2563eb;  --doc-bg: #eff6ff;  --doc-bd: #bfdbfe;
+    --int: #7c3aed;  --int-bg: #f5f3ff;  --int-bd: #ddd6fe;
+    --r: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { overflow: hidden; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--primary);
+    background: var(--bg);
+    padding: 12px;
+  }
+
+  .container { max-width: 650px; margin: 0 auto; }
+
+  .top-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .task-chip { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 10px; }
+  .dots { display: flex; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all .25s; }
+  .dot.on { background: var(--accent); transform: scale(1.25); }
+  .dot.ok { background: var(--ok); }
+
+  .case {
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    background: #fff;
+    padding: 10px 12px;
+    transition: border-color .2s, background .2s;
+  }
+  .case.good { border-color: var(--ok-bd); background: var(--ok-bg); }
+  .case.bad { border-color: var(--bad-bd); background: var(--bad-bg); }
+  .case.locked .cat-btn, .case.locked select { pointer-events: none; opacity: .92; }
+
+  .fc-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-bottom: 5px; }
+  .fc-num {
+    width: 20px; height: 20px; border-radius: 6px;
+    background: var(--gray); border: 1px solid var(--border); color: var(--muted);
+    font-size: 11px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .fc-area { font-size: 12.5px; font-weight: 800; }
+  .method { font-size: 9.5px; font-weight: 700; border-radius: 999px; padding: 1px 8px; line-height: 1.6; }
+  .m-insp { color: var(--insp); background: var(--insp-bg); border: 1px solid var(--insp-bd); }
+  .m-doc { color: var(--doc); background: var(--doc-bg); border: 1px solid var(--doc-bd); }
+  .m-int { color: var(--int); background: var(--int-bg); border: 1px solid var(--int-bd); }
+
+  .fc-fact { font-size: 12.5px; line-height: 1.45; margin: 0 0 8px; }
+  .fc-fact::before { content: 'Факт с аудита: '; font-weight: 700; color: var(--muted); }
+
+  .fc-cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .cat-btn {
+    padding: 7px 6px;
+    border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    cursor: pointer; font-family: inherit; font-size: 11px; font-weight: 700; color: var(--muted);
+    transition: all .15s ease;
+  }
+  .cat-btn:hover { border-color: var(--accent); color: var(--primary); }
+  .cat-btn.sel-strong { background: var(--ok-bg); border-color: var(--ok); color: var(--ok-d); }
+  .cat-btn.sel-obs { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+  .cat-btn.sel-nc { background: var(--bad-bg); border-color: var(--bad); color: var(--bad-d); }
+  .cat-btn.reveal-ok { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok-bd); }
+
+  .fc-form { margin-top: 8px; }
+  .fc-form label { display: block; font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 4px; }
+  .fc-form select {
+    width: 100%; padding: 7px 8px;
+    border: 1px solid var(--border); border-radius: 7px;
+    font-family: inherit; font-size: 11.5px; line-height: 1.4;
+    background: #fff; color: var(--primary); cursor: pointer;
+  }
+  .fc-form select:focus { outline: 2px solid var(--accent-bd); border-color: var(--accent); }
+
+  .fc-reveal {
+    margin-top: 6px;
+    font-size: 10.5px; line-height: 1.45; color: var(--ok-d);
+    background: var(--ok-bg); border: 1px dashed var(--ok); border-radius: 6px;
+    padding: 5px 8px;
+  }
+
+  .fc-exp { display: none; margin-top: 8px; font-size: 11.5px; line-height: 1.45; border-radius: 8px; padding: 7px 10px; }
+  .fc-exp.show { display: block; animation: drop .2s ease; }
+  .fc-exp.e-ok { background: #fff; border: 1px solid var(--ok-bd); color: var(--ok-d); }
+  .fc-exp.e-bad { background: #fff; border: 1px solid var(--bad-bd); color: var(--bad-d); }
+  .fc-exp strong { font-weight: 800; }
+
+  @keyframes drop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+  .actions { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    padding: 8px 15px; border-radius: var(--r);
+    font-size: 12.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border); background: #fff; color: var(--primary);
+    font-family: inherit; transition: all .15s ease;
+  }
+  .btn:hover { background: var(--gray); border-color: var(--muted); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-d); border-color: var(--accent-d); }
+
+  .final {
+    display: none;
+    border: 1px solid var(--ok-bd); border-left: 4px solid var(--ok);
+    border-radius: var(--r); background: var(--ok-bg);
+    padding: 11px 13px; font-size: 12.5px; line-height: 1.5;
+  }
+  .final.show { display: block; animation: drop .3s ease; }
+  .final h3 { margin: 0 0 6px; font-size: 13.5px; color: var(--ok-d); }
+  .final p { margin: 0 0 6px; }
+  .final .btn { margin-top: 4px; }
+
+  @media (max-width: 560px) {
+    body { padding: 10px 8px; }
+    .fc-cats { grid-template-columns: 1fr; }
+    .actions { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="top-line">
+    <span class="task-chip">Находка <span id="caseNum">1</span> из 5</span>
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <div id="caseWrap"></div>
+
+  <div class="final" id="final">
+    <h3>Находки классифицированы</h3>
+    <p>Два несоответствия уйдут в отчет с формулировками: требование, факт, доказательство. Два наблюдения попадут в раздел рекомендаций. Одна сильная сторона зафиксирована как хорошая практика.</p>
+    <p>Наблюдение не является нарушением: это сигнал о риске, который закрывают до сбоя. Несоответствие без точной формулировки нельзя защитить на заключительном совещании.</p>
+    <button class="btn btn-primary" onclick="resetAll()">Пройти заново</button>
+  </div>
+
+</div>
+
+<script>
+  const METHODS = { insp: ['Осмотр', 'm-insp'], doc: ['Документ', 'm-doc'], int: ['Опрос', 'm-int'] };
+  const CAT_LABEL = { strong: 'Сильная сторона', obs: 'Наблюдение', nc: 'Несоответствие' };
+
+  const CASES = [
+    {
+      area: 'Склад химии', methods: ['insp'],
+      fact: 'на стене размещены цветные схемы совместимости химикатов, все емкости стоят на поддонах и промаркированы.',
+      cat: 'strong',
+      explain: 'Требование не просто выполнено, а встроено в работу: схемы удобны персоналу и предотвращают ошибки. Это сильная сторона, ее записывают в отчет как хорошую практику.'
+    },
+    {
+      area: 'Отдел закупок', methods: ['doc'],
+      fact: 'в договоре № 118 на ремонт кровли нет экологического приложения, хотя процедура закупок требует его обязательно.',
+      cat: 'nc',
+      explain: 'Процедура требует приложение, а в договоре его нет. Это прямое нарушение внутреннего требования, подтвержденное номером договора.',
+      correct: 'Требование: процедура закупок предусматривает обязательное экологическое приложение к договору. Факт: договор № 118 на ремонт кровли заключен без приложения. Доказательство: текст договора № 118 и процедура закупок.',
+      opts: [
+        'Отдел закупок систематически игнорирует экологические требования при заключении договоров.',
+        'В договоре № 118 отсутствует приложение; рекомендуем отделу закупок быть внимательнее.',
+        'Требование: процедура предусматривает экологическое приложение. Факт: приложение отсутствует. Виноват начальник отдела закупок.'
+      ],
+      optErr: {
+        'Отдел закупок систематически игнорирует экологические требования при заключении договоров.': 'Обобщение без факта и доказательства: в отчете пишут конкретный договор, а не оценку работы отдела.',
+        'В договоре № 118 отсутствует приложение; рекомендуем отделу закупок быть внимательнее.': 'Есть факт, но нет требования и доказательства. Рекомендация не входит в формулировку несоответствия.',
+        'Требование: процедура предусматривает экологическое приложение. Факт: приложение отсутствует. Виноват начальник отдела закупок.': 'Нет доказательства: вместо ссылок на документы формулировка называет виновного.'
+      }
+    },
+    {
+      area: 'Площадка отходов', methods: ['insp'],
+      fact: 'табличка на контейнере для веток и листвы еще читается, но краска выцвела и через месяц надпись сотрется.',
+      cat: 'obs',
+      explain: 'Нарушения сейчас нет: табличка читается. Но риск понятен — через месяц маркировка исчезнет. Это наблюдение, его передают в рекомендации, чтобы табличку обновили заранее.'
+    },
+    {
+      area: 'Сборочный цех', methods: ['insp'],
+      fact: 'в контейнере с маркировкой «Чистый картон» лежат промасленная ветошь и пластиковые стаканчики.',
+      cat: 'nc',
+      explain: 'Инструкция по раздельному накоплению запрещает класть ветошь и пластик в этот контейнер. Нарушение подтверждено осмотром и фотофиксацией. Это несоответствие.',
+      correct: 'Требование: инструкция по раздельному накоплению запрещает помещать промасленную ветошь и пластик в контейнер «Чистый картон». Факт: при осмотре в контейнере обнаружены ветошь и стаканчики. Доказательство: фотофиксация и запись в листе осмотра.',
+      opts: [
+        'Работники сборочного цеха не сортируют отходы и не понимают требований инструкции.',
+        'В контейнере «Чистый картон» обнаружено смешение отходов; необходимо провести внеплановый инструктаж.',
+        'Требование: инструкция предусматривает раздельное накопление. Факт: контейнер для картона загрязнен. Доказательство: отсутствие журнала инструктажей на участке.'
+      ],
+      optErr: {
+        'Работники сборочного цеха не сортируют отходы и не понимают требований инструкции.': 'Оценка вместо факта: нет ссылки на требование инструкции и на доказательства осмотра.',
+        'В контейнере «Чистый картон» обнаружено смешение отходов; необходимо провести внеплановый инструктаж.': 'Есть факт и рекомендация, но нет требования и доказательства. В отчете пишут, что нарушено и чем это подтверждено.',
+        'Требование: инструкция предусматривает раздельное накопление. Факт: контейнер для картона загрязнен. Доказательство: отсутствие журнала инструктажей на участке.': 'Доказательство не подходит: журнал инструктажей не подтверждает смешение отходов. Нужны фотофиксация и запись осмотра.'
+      }
+    },
+    {
+      area: 'Очистные сооружения', methods: ['int', 'doc'],
+      fact: 'оператор знает порядок действий, но в журнале осмотра нет графы контроля уровня осадка, и процедура эту графу не предусматривает.',
+      cat: 'obs',
+      explain: 'Формального нарушения нет: процедура не требует такую графу. Но без нее можно пропустить очистку отстойника. Это наблюдение: предлагают добавить графу в журнал и в процедуру.'
+    }
+  ];
+
+  let idx = 0;
+  let solvedCount = 0;
+  const state = CASES.map(() => ({ cat: null, opt: '', done: false, fails: 0, revealed: false }));
+  let order = [];
+
+  const $ = id => document.getElementById(id);
+
+  function shuffle(a) {
+    const x = a.slice();
+    for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
+    return x;
+  }
+
+  function buildDots() {
+    const w = $('dots');
+    w.innerHTML = '';
+    CASES.forEach((c, i) => {
+      const d = document.createElement('span');
+      d.className = 'dot' + (i === idx ? ' on' : '') + (state[i].done ? ' ok' : '');
+      w.appendChild(d);
+    });
+  }
+
+  function renderCase() {
+    const c = CASES[idx];
+    const st = state[idx];
+    $('caseNum').textContent = idx + 1;
+    order = c.opts ? shuffle(c.opts.concat([c.correct])) : [];
+
+    const wrap = $('caseWrap');
+    wrap.innerHTML = `
+      <div class="case" id="caseBox">
+        <div class="fc-head">
+          <span class="fc-num">${idx + 1}</span>
+          <span class="fc-area">${c.area}</span>
+          ${c.methods.map(m => `<span class="method ${METHODS[m][1]}">${METHODS[m][0]}</span>`).join('')}
+        </div>
+        <p class="fc-fact">${c.fact}</p>
+        <div class="fc-cats">
+          ${Object.keys(CAT_LABEL).map(k => `<button class="cat-btn${st.cat === k ? ' sel-' + k : ''}" data-cat="${k}" onclick="pickCat('${k}')">${CAT_LABEL[k]}</button>`).join('')}
+        </div>
+        ${c.cat === 'nc' ? `
+        <div class="fc-form" id="formBox" ${st.cat === 'nc' ? '' : 'hidden'}>
+          <label>Формулировка несоответствия для отчета</label>
+          <select id="optSel" onchange="pickOpt(this.value)">
+            <option value="">– выберите формулировку –</option>
+            ${order.map(o => `<option value="${o.replace(/"/g, '&quot;')}"${st.opt === o ? ' selected' : ''}>${o}</option>`).join('')}
+          </select>
+        </div>
+        <div class="fc-reveal" id="revealBox" hidden></div>` : ''}
+        <div class="fc-exp" id="expBox"></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="checkBtn" onclick="checkCase()">Проверить</button>
+        <button class="btn" id="nextBtn" hidden onclick="nextCase()">${idx === CASES.length - 1 ? 'К итогам →' : 'Дальше →'}</button>
+      </div>`;
+
+    if (st.done) {
+      const box = $('caseBox');
+      box.classList.add('good', 'locked');
+      const exp = $('expBox');
+      exp.className = 'fc-exp show e-ok';
+      exp.innerHTML = '<strong>Верно.</strong> ' + c.explain;
+      $('checkBtn').disabled = true;
+      $('nextBtn').hidden = false;
+    }
+    buildDots();
+    resizeIframe();
+  }
+
+  function pickCat(cat) {
+    const st = state[idx];
+    if (st.done) return;
+    st.cat = cat;
+    document.querySelectorAll('.cat-btn').forEach(b => {
+      b.className = 'cat-btn' + (b.dataset.cat === cat ? ' sel-' + cat : '');
+    });
+    const form = $('formBox');
+    if (form) form.hidden = cat !== 'nc';
+    const box = $('caseBox');
+    box.classList.remove('good', 'bad');
+    $('expBox').className = 'fc-exp';
+    resizeIframe();
+  }
+
+  function pickOpt(val) {
+    const st = state[idx];
+    if (st.done) return;
+    st.opt = val;
+    $('caseBox').classList.remove('good', 'bad');
+    $('expBox').className = 'fc-exp';
+  }
+
+  function checkCase() {
+    const c = CASES[idx];
+    const st = state[idx];
+    if (st.done) return;
+
+    const problems = [];
+    if (!st.cat) problems.push('Категория вывода не выбрана.');
+    else if (st.cat !== c.cat) problems.push('Категория «' + CAT_LABEL[st.cat] + '» не подходит к этой находке.');
+    if (c.cat === 'nc' && st.cat === 'nc') {
+      if (!st.opt) problems.push('Формулировка несоответствия не выбрана.');
+      else if (st.opt !== c.correct) problems.push(c.optErr[st.opt]);
+    }
+
+    const box = $('caseBox');
+    const exp = $('expBox');
+    box.classList.remove('good', 'bad');
+
+    if (problems.length === 0) {
+      st.done = true;
+      solvedCount++;
+      box.classList.add('good', 'locked');
+      exp.className = 'fc-exp show e-ok';
+      exp.innerHTML = '<strong>Верно.</strong> ' + c.explain;
+      $('checkBtn').disabled = true;
+      $('nextBtn').hidden = false;
+      buildDots();
+    } else {
+      st.fails++;
+      box.classList.add('bad');
+      let extra = '';
+      if (st.cat !== c.cat) extra = ' ' + c.explain;
+      if (st.fails >= 2 && !st.revealed) {
+        st.revealed = true;
+        document.querySelector(`.cat-btn[data-cat="${c.cat}"]`).classList.add('reveal-ok');
+        const rev = $('revealBox');
+        if (rev && c.correct) {
+          rev.textContent = 'Верная формулировка: ' + c.correct;
+          rev.hidden = false;
+        }
+        extra += ' Включены подсказки: верный вариант отмечен зеленым.';
+      }
+      exp.className = 'fc-exp show e-bad';
+      exp.innerHTML = '<strong>Ошибка.</strong> ' + problems.join(' ') + extra;
+    }
+    resizeIframe();
+  }
+
+  function nextCase() {
+    if (idx === CASES.length - 1) {
+      $('caseWrap').innerHTML = '';
+      document.querySelector('.top-line').hidden = true;
+      $('final').classList.add('show');
+      resizeIframe();
+      return;
+    }
+    idx++;
+    renderCase();
+  }
+
+  function resetAll() {
+    idx = 0;
+    solvedCount = 0;
+    CASES.forEach((c, i) => { state[i] = { cat: null, opt: '', done: false, fails: 0, revealed: false }; });
+    $('final').classList.remove('show');
+    document.querySelector('.top-line').hidden = false;
+    renderCase();
+  }
+
+  function resizeIframe() {
+    if (window.parentIFrame && typeof window.parentIFrame.size === 'function') window.parentIFrame.size();
+  }
+
+  window.addEventListener('load', () => {
+    renderCase();
+    resizeIframe();
+    setTimeout(resizeIframe, 250);
+  });
+
+  if ('ResizeObserver' in window) {
+    let t;
+    new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(document.querySelector('.container'));
+  }
+</script>
+
+</body>
+</html>
