@@ -55,7 +55,7 @@
   .center-t { font-size: 20px; font-weight: 800; fill: var(--primary); pointer-events: none; }
   .center-s { font-size: 9.5px; font-weight: 600; fill: var(--muted); pointer-events: none; letter-spacing: .04em; }
 
-  /* Средняя часть: блоки этапов */
+  /* Блоки этапов */
   .stages {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -99,28 +99,85 @@
   .chip.done::before { content: '✓ '; color: var(--do); font-weight: 800; }
   .chip.next { color: var(--muted); background: var(--gray); }
 
-  /* Цепочек этапа «Проверка» */
   .chain { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
   .chain-item {
     font-size: 10.5px; font-weight: 700; line-height: 1.35;
     border-radius: 7px; padding: 5px 8px; text-align: center;
     border: 1px solid var(--border); background: #fff; color: var(--primary);
   }
-  .chain-item.done { border-color: var(--do-bd, #bbf7d0); background: var(--do-l); color: var(--do-d); }
+  .chain-item.done { border-color: #bbf7d0; background: var(--do-l); color: var(--do-d); }
   .chain-item.done::before { content: '✓ '; font-weight: 800; }
   .chain-item.cur { border-color: var(--chk); background: var(--chk); color: #fff; box-shadow: 0 2px 8px rgba(245,158,11,.4); }
   .chain-item.next { color: var(--muted); background: var(--gray); }
   .chain-arrow { text-align: center; font-size: 10px; color: var(--chk-d); line-height: 1; }
 
-  /* Зум на проверку */
-  .zoom-connector { display: flex; flex-direction: column; align-items: center; margin: 10px 0 8px; }
-  .zoom-line { width: 0; height: 22px; border-left: 2px dashed var(--chk); }
-  .zoom-chip {
-    font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
-    color: var(--chk-d); background: var(--chk-l); border: 1px solid var(--chk);
-    border-radius: 999px; padding: 2px 10px; margin-top: -2px;
+  /* Кнопка зума */
+  .zoom-open {
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    width: 100%;
+    margin-top: 12px;
+    padding: 9px 14px;
+    border: 2px dashed var(--chk);
+    border-radius: var(--r);
+    background: var(--chk-l);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--chk-d);
+    transition: all .2s ease;
   }
-  .zoom-arrow { color: var(--chk); font-size: 12px; line-height: 1; margin-top: 2px; }
+  .zoom-open:hover { background: #fef3c7; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(245,158,11,.25); }
+  .zoom-open:focus-visible { outline: 2px solid var(--chk-d); outline-offset: 2px; }
+  .zoom-open svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .zoom-open .zchip {
+    font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+    background: var(--chk); color: #fff; border-radius: 999px; padding: 2px 8px;
+  }
+
+  /* Модальное окно зума */
+  .modal { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal.open { display: flex; }
+  .modal-scrim { position: absolute; inset: 0; background: rgba(15,23,42,.55); backdrop-filter: blur(2px); animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal-panel {
+    position: relative;
+    width: 100%; max-width: 680px;
+    max-height: min(640px, 88vh);
+    display: flex; flex-direction: column;
+    background: #fff; border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(15,23,42,.35);
+    animation: rise .25s ease;
+    overflow: hidden;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+
+  .modal-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--chk-l);
+  }
+  .modal-chip {
+    font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+    color: #fff; background: var(--chk); border-radius: 999px; padding: 2px 10px;
+  }
+  .modal-title { font-size: 14px; font-weight: 800; flex: 1; }
+  .modal-close {
+    width: 30px; height: 30px; border-radius: 8px;
+    border: 1px solid var(--border); background: #fff; cursor: pointer;
+    font-size: 15px; color: var(--muted);
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s;
+  }
+  .modal-close:hover { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+  .modal-body { padding: 14px; overflow-y: auto; }
+  .modal-body::-webkit-scrollbar { width: 9px; }
+  .modal-body::-webkit-scrollbar-track { background: var(--gray); border-radius: 5px; }
+  .modal-body::-webkit-scrollbar-thumb { background: #fcd34d; border-radius: 5px; border: 2px solid var(--gray); }
+  .modal-body::-webkit-scrollbar-thumb:hover { background: var(--chk); }
 
   .zoom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
@@ -140,10 +197,7 @@
   .zoom-card.z-mon .zoom-title { color: var(--plan-d); }
   .zoom-card.z-aud .zoom-title { color: var(--chk-d); }
 
-  .zoom-chip2 {
-    align-self: flex-start;
-    font-size: 10px; font-weight: 800; border-radius: 999px; padding: 2px 9px;
-  }
+  .zoom-chip2 { align-self: flex-start; font-size: 10px; font-weight: 800; border-radius: 999px; padding: 2px 9px; }
   .z-mon .zoom-chip2 { background: var(--plan-l); color: var(--plan-d); border: 1px solid var(--plan); }
   .z-aud .zoom-chip2 { background: #fff; color: var(--chk-d); border: 1px solid var(--chk); }
 
@@ -158,7 +212,7 @@
   .z-aud .zoom-q { color: var(--chk-d); }
 
   .zoom-note {
-    margin-top: 10px;
+    margin: 10px 0 0;
     font-size: 11.5px; color: var(--muted); text-align: center; line-height: 1.5;
   }
   .zoom-note b { color: var(--primary); }
@@ -170,6 +224,7 @@
   }
   @media (max-width: 460px) {
     .stages { grid-template-columns: 1fr; }
+    .zoom-open { flex-direction: column; gap: 5px; }
   }
 </style>
 </head>
@@ -253,6 +308,55 @@
     </div>
   </div>
 
+  <!-- Кнопка зума -->
+  <button class="zoom-open" onclick="openZoom()" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+    <span class="zchip">зум</span>
+    Шаги этапа «Проверка»
+  </button>
+
+</div>
+
+<!-- Модальное окно зума -->
+<div class="modal" id="zoomModal" role="dialog" aria-modal="true" aria-labelledby="zoomTitle">
+  <div class="modal-scrim" onclick="closeZoom()"></div>
+  <div class="modal-panel">
+    <div class="modal-head">
+      <span class="modal-chip">Зум</span>
+      <span class="modal-title" id="zoomTitle">Этап «Проверка»: два инструмента</span>
+      <button class="modal-close" onclick="closeZoom()" aria-label="Закрыть зум">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="zoom">
+        <div class="zoom-card z-mon">
+          <p class="zoom-title">Мониторинг и обходы</p>
+          <span class="zoom-chip2">проверяют результаты и факты</span>
+          <ul class="zoom-list">
+            <li>Измеряют выбросы на трубе.</li>
+            <li>Взвешивают отходы на весах.</li>
+            <li>Смотрят, закрыт ли люк и на месте ли маркировка.</li>
+          </ul>
+          <div class="zoom-q">Вопрос: что происходит прямо сейчас?</div>
+        </div>
+
+        <div class="zoom-card z-aud">
+          <p class="zoom-title">Внутренний аудит</p>
+          <span class="zoom-chip2">проверяет саму систему</span>
+          <ul class="zoom-list">
+            <li>Работают ли наши правила, а не просто существуют.</li>
+            <li>Обучен ли персонал и понимает ли свою роль.</li>
+            <li>Достигаются ли поставленные цели.</li>
+            <li>Есть ли прослеживаемость от политики до записей в цеху.</li>
+          </ul>
+          <div class="zoom-q">Вопрос: система работает как задумано?</div>
+        </div>
+      </div>
+
+  
+    </div>
+  </div>
+</div>
+
 <script>
   function setActive(stage) {
     document.querySelectorAll('.seg').forEach(s => s.classList.toggle('active', s.dataset.stage === stage));
@@ -269,6 +373,22 @@
   });
 
   setActive('check');
+
+  /* Зум */
+  const zoomModal = document.getElementById('zoomModal');
+
+  function openZoom() {
+    zoomModal.classList.add('open');
+    document.querySelector('.modal-close').focus();
+  }
+
+  function closeZoom() {
+    zoomModal.classList.remove('open');
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && zoomModal.classList.contains('open')) closeZoom();
+  });
 
   function resizeIframe() {
     if (window.parentIFrame && typeof window.parentIFrame.size === 'function') window.parentIFrame.size();
