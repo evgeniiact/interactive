@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<title>Место внутреннего аудита в системе</title>
+<style>
+  :root {
+    --primary: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #ffffff;
+    --gray: #f8fafc;
+    --plan: #2563eb;   --plan-l: #dbeafe;   --plan-d: #1d4ed8;
+    --do: #16a34a;     --do-l: #dcfce7;     --do-d: #166534;
+    --chk: #f59e0b;    --chk-l: #fffbeb;    --chk-d: #b45309;
+    --act: #64748b;    --act-l: #eef2f6;    --act-d: #475569;
+    --r: 12px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { overflow: hidden; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--primary);
+    background: var(--bg);
+    padding: 16px 12px;
+  }
+
+  .container { width: 100%; max-width: 860px; margin: 0 auto; }
+
+  /* Круг PDCA */
+  .wheel-wrap { display: flex; justify-content: center; margin-bottom: 6px; }
+  svg.wheel { width: 320px; max-width: 88vw; height: auto; display: block; }
+
+  .seg { cursor: pointer; transition: filter .2s ease, opacity .2s ease; stroke: #fff; stroke-width: 3; }
+  .seg:hover { filter: brightness(1.05); }
+  .seg.active { filter: drop-shadow(0 3px 8px rgba(30,41,59,.28)); stroke-width: 4; }
+  .seg-plan { fill: var(--plan-l); }
+  .seg-do { fill: var(--do-l); }
+  .seg-check { fill: var(--chk); }
+  .seg-act { fill: var(--act-l); }
+
+  .seg-label { font-size: 12.5px; font-weight: 800; pointer-events: none; }
+  .lb-plan { fill: var(--plan-d); }
+  .lb-do { fill: var(--do-d); }
+  .lb-check { fill: #7c3a06; }
+  .lb-act { fill: var(--act-d); }
+
+  .flow-arrow { fill: #94a3b8; pointer-events: none; }
+  .center-t { font-size: 20px; font-weight: 800; fill: var(--primary); pointer-events: none; }
+  .center-s { font-size: 9.5px; font-weight: 600; fill: var(--muted); pointer-events: none; letter-spacing: .04em; }
+
+  /* Средняя часть: блоки этапов */
+  .stages {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .stage {
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    background: #fff;
+    padding: 9px 10px 10px;
+    cursor: pointer;
+    transition: all .2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .stage:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(30,41,59,.08); }
+  .stage.active { border-color: var(--sc); box-shadow: 0 0 0 2px var(--sc-l), 0 4px 12px rgba(30,41,59,.08); }
+
+  .stage.s-plan { --sc: var(--plan); --sc-l: var(--plan-l); --sc-d: var(--plan-d); }
+  .stage.s-do { --sc: var(--do); --sc-l: var(--do-l); --sc-d: var(--do-d); }
+  .stage.s-check { --sc: var(--chk); --sc-l: var(--chk-l); --sc-d: var(--chk-d); background: var(--chk-l); }
+  .stage.s-act { --sc: var(--act); --sc-l: var(--act-l); --sc-d: var(--act-d); }
+
+  .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .stage-name { font-size: 12px; font-weight: 800; color: var(--sc-d); }
+  .stage-state {
+    font-size: 9px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--sc-d); background: #fff; border: 1px solid var(--sc);
+    border-radius: 999px; padding: 1px 7px; white-space: nowrap;
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip {
+    font-size: 10px; font-weight: 600; color: var(--primary);
+    background: var(--sc-l); border: 1px solid var(--border);
+    border-radius: 999px; padding: 2px 8px; line-height: 1.4;
+  }
+  .chip.done::before { content: '✓ '; color: var(--do); font-weight: 800; }
+  .chip.next { color: var(--muted); background: var(--gray); }
+
+  /* Цепочек этапа «Проверка» */
+  .chain { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
+  .chain-item {
+    font-size: 10.5px; font-weight: 700; line-height: 1.35;
+    border-radius: 7px; padding: 5px 8px; text-align: center;
+    border: 1px solid var(--border); background: #fff; color: var(--primary);
+  }
+  .chain-item.done { border-color: var(--do-bd, #bbf7d0); background: var(--do-l); color: var(--do-d); }
+  .chain-item.done::before { content: '✓ '; font-weight: 800; }
+  .chain-item.cur { border-color: var(--chk); background: var(--chk); color: #fff; box-shadow: 0 2px 8px rgba(245,158,11,.4); }
+  .chain-item.next { color: var(--muted); background: var(--gray); }
+  .chain-arrow { text-align: center; font-size: 10px; color: var(--chk-d); line-height: 1; }
+
+  /* Зум на проверку */
+  .zoom-connector { display: flex; flex-direction: column; align-items: center; margin: 10px 0 8px; }
+  .zoom-line { width: 0; height: 22px; border-left: 2px dashed var(--chk); }
+  .zoom-chip {
+    font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--chk-d); background: var(--chk-l); border: 1px solid var(--chk);
+    border-radius: 999px; padding: 2px 10px; margin-top: -2px;
+  }
+  .zoom-arrow { color: var(--chk); font-size: 12px; line-height: 1; margin-top: 2px; }
+
+  .zoom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .zoom-card {
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    background: #fff;
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .zoom-card.z-mon { border-top: 4px solid var(--plan); }
+  .zoom-card.z-aud { border-top: 4px solid var(--chk); background: var(--chk-l); }
+
+  .zoom-title { font-size: 13px; font-weight: 800; margin: 0; }
+  .zoom-card.z-mon .zoom-title { color: var(--plan-d); }
+  .zoom-card.z-aud .zoom-title { color: var(--chk-d); }
+
+  .zoom-chip2 {
+    align-self: flex-start;
+    font-size: 10px; font-weight: 800; border-radius: 999px; padding: 2px 9px;
+  }
+  .z-mon .zoom-chip2 { background: var(--plan-l); color: var(--plan-d); border: 1px solid var(--plan); }
+  .z-aud .zoom-chip2 { background: #fff; color: var(--chk-d); border: 1px solid var(--chk); }
+
+  .zoom-list { margin: 0; padding-left: 16px; font-size: 11.5px; line-height: 1.5; }
+  .zoom-list li { margin-bottom: 3px; }
+
+  .zoom-q {
+    margin: auto 0 0; padding-top: 7px;
+    border-top: 1px dashed var(--border);
+    font-size: 11px; font-weight: 700; color: var(--muted);
+  }
+  .z-aud .zoom-q { color: var(--chk-d); }
+
+  .zoom-note {
+    margin-top: 10px;
+    font-size: 11.5px; color: var(--muted); text-align: center; line-height: 1.5;
+  }
+  .zoom-note b { color: var(--primary); }
+
+  @media (max-width: 760px) {
+    body { padding: 12px 8px; }
+    .stages { grid-template-columns: 1fr 1fr; }
+    .zoom { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 460px) {
+    .stages { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Круг PDCA -->
+  <div class="wheel-wrap">
+    <svg class="wheel" viewBox="0 0 320 320" role="img" aria-label="Цикл PDCA: текущий этап Проверка">
+      <path class="seg seg-plan" data-stage="plan" d="M160,42 A118,118 0 0 1 278,160 L232,160 A72,72 0 0 0 160,88 Z">
+        <title>Планирование</title>
+      </path>
+      <path class="seg seg-do" data-stage="do" d="M278,160 A118,118 0 0 1 160,278 L160,232 A72,72 0 0 0 232,160 Z">
+        <title>Выполнение</title>
+      </path>
+      <path class="seg seg-check" data-stage="check" d="M160,278 A118,118 0 0 1 42,160 L88,160 A72,72 0 0 0 160,232 Z">
+        <title>Проверка</title>
+      </path>
+      <path class="seg seg-act" data-stage="act" d="M42,160 A118,118 0 0 1 160,42 L160,88 A72,72 0 0 0 88,160 Z">
+        <title>Действие</title>
+      </path>
+
+      <polygon class="flow-arrow" points="255,152 263,152 259,162"/>
+      <polygon class="flow-arrow" points="152,255 152,263 142,259"/>
+      <polygon class="flow-arrow" points="57,168 65,168 61,158"/>
+      <polygon class="flow-arrow" points="168,61 168,53 178,57"/>
+
+      <text class="seg-label lb-plan" x="227" y="97" text-anchor="middle">Планирование</text>
+      <text class="seg-label lb-do" x="227" y="231" text-anchor="middle">Выполнение</text>
+      <text class="seg-label lb-check" x="93" y="231" text-anchor="middle">Проверка</text>
+      <text class="seg-label lb-act" x="93" y="97" text-anchor="middle">Действие</text>
+
+      <circle cx="160" cy="160" r="60" fill="#ffffff"/>
+      <text class="center-t" x="160" y="158" text-anchor="middle">PDCA</text>
+      <text class="center-s" x="160" y="176" text-anchor="middle">ЦИКЛ УЛУЧШЕНИЙ</text>
+    </svg>
+  </div>
+
+  <!-- Блоки этапов -->
+  <div class="stages" id="stages">
+    <div class="stage s-plan" data-stage="plan" tabindex="0">
+      <div class="stage-head"><span class="stage-name">Планирование</span><span class="stage-state">пройдено</span></div>
+      <div class="chips">
+        <span class="chip done">Аспекты</span>
+        <span class="chip done">Риски</span>
+        <span class="chip done">Цели</span>
+        <span class="chip done">Планирование</span>
+      </div>
+    </div>
+
+    <div class="stage s-do" data-stage="do" tabindex="0">
+      <div class="stage-head"><span class="stage-name">Выполнение</span><span class="stage-state">пройдено</span></div>
+      <div class="chips">
+        <span class="chip done">Роли</span>
+        <span class="chip done">Обучение</span>
+        <span class="chip done">Документы</span>
+        <span class="chip done">Операционный контроль</span>
+        <span class="chip done">Поставщики</span>
+        <span class="chip done">Аварии</span>
+      </div>
+    </div>
+
+    <div class="stage s-check" data-stage="check" tabindex="0">
+      <div class="stage-head"><span class="stage-name">Проверка</span><span class="stage-state">сейчас</span></div>
+      <div class="chain">
+        <span class="chain-item done">Мониторинг и обходы</span>
+        <span class="chain-arrow">↓</span>
+        <span class="chain-item cur">Внутренний аудит</span>
+        <span class="chain-arrow">↓</span>
+        <span class="chain-item next">Анализ руководством</span>
+      </div>
+    </div>
+
+    <div class="stage s-act" data-stage="act" tabindex="0">
+      <div class="stage-head"><span class="stage-name">Действие</span><span class="stage-state">впереди</span></div>
+      <div class="chips">
+        <span class="chip next">Корректирующие действия</span>
+        <span class="chip next">Улучшения</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Зум на этап «Проверка» -->
+  <div class="zoom-connector">
+    <div class="zoom-line"></div>
+    <span class="zoom-chip">зум</span>
+    <span class="zoom-arrow">▼</span>
+  </div>
+
+  <div class="zoom">
+    <div class="zoom-card z-mon">
+      <p class="zoom-title">Мониторинг и обходы</p>
+      <span class="zoom-chip2">проверяют результаты и факты</span>
+      <ul class="zoom-list">
+        <li>Измеряют выбросы на трубе.</li>
+        <li>Взвешивают отходы на весах.</li>
+        <li>Смотрят, закрыт ли люк и на месте ли маркировка.</li>
+      </ul>
+      <div class="zoom-q">Вопрос: что происходит прямо сейчас?</div>
+    </div>
+
+    <div class="zoom-card z-aud">
+      <p class="zoom-title">Внутренний аудит</p>
+      <span class="zoom-chip2">проверяет саму систему</span>
+      <ul class="zoom-list">
+        <li>Работают ли наши правила, а не просто существуют.</li>
+        <li>Обучен ли персонал и понимает ли свою роль.</li>
+        <li>Достигаются ли поставленные цели.</li>
+        <li>Есть ли прослеживаемость от политики до записей в цеху.</li>
+      </ul>
+      <div class="zoom-q">Вопрос: система работает как задумано?</div>
+    </div>
+  </div>
+
+  <p class="zoom-note">Оба инструмента этапа «Проверка» питают <b>анализ со стороны руководства</b>: факты мониторинга и находки аудита становятся входом для решений и корректирующих действий.</p>
+
+</div>
+
+<script>
+  function setActive(stage) {
+    document.querySelectorAll('.seg').forEach(s => s.classList.toggle('active', s.dataset.stage === stage));
+    document.querySelectorAll('.stage').forEach(s => s.classList.toggle('active', s.dataset.stage === stage));
+  }
+
+  document.querySelectorAll('.seg, .stage').forEach(el => {
+    const st = el.dataset.stage;
+    el.addEventListener('click', () => setActive(st));
+    el.addEventListener('mouseenter', () => setActive(st));
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActive(st); }
+    });
+  });
+
+  setActive('check');
+
+  function resizeIframe() {
+    if (window.parentIFrame && typeof window.parentIFrame.size === 'function') window.parentIFrame.size();
+  }
+
+  window.addEventListener('load', () => {
+    resizeIframe();
+    setTimeout(resizeIframe, 250);
+  });
+
+  if ('ResizeObserver' in window) {
+    let t;
+    new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(document.querySelector('.container'));
+  }
+</script>
+
+</body>
+</html>
