@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<title>Внутренний аудит СЭМ: от объектов до программы</title>
+<style>
+  :root {
+    --primary: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #ffffff;
+    --gray: #f8fafc;
+    --accent: #2563eb;
+    --accent-d: #1d4ed8;
+    --accent-bg: #eff6ff;
+    --accent-bd: #bfdbfe;
+    --ok: #16a34a;
+    --ok-d: #166534;
+    --ok-bg: #f0fdf4;
+    --ok-bd: #bbf7d0;
+    --bad: #dc2626;
+    --bad-d: #991b1b;
+    --bad-bg: #fef2f2;
+    --bad-bd: #fecaca;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --warn-bd: #fde68a;
+    --r: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { overflow: hidden; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--primary);
+    background: var(--bg);
+    padding: 14px 12px;
+  }
+
+  .container { width: 100%; max-width: 900px; margin: 0 auto; position: relative; }
+
+  .prog-head {
+    border: 1px solid var(--border); border-radius: var(--r);
+    background: linear-gradient(120deg, var(--gray), #fff 60%);
+    padding: 11px 14px; margin-bottom: 10px;
+    display: grid; grid-template-columns: 1fr auto; gap: 10px;
+  }
+  .prog-title { font-size: 15px; font-weight: 800; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .prog-meta { font-size: 11.5px; color: var(--muted); }
+  .prog-badge {
+    align-self: start; text-align: center;
+    border: 1px solid var(--warn-bd); background: var(--warn-bg); color: var(--warn);
+    border-radius: 8px; padding: 5px 12px; font-size: 12px; font-weight: 800; white-space: nowrap;
+  }
+  .prog-badge small { display: block; font-weight: 600; color: var(--muted); font-size: 10px; }
+
+  .steps-ind { display: flex; gap: 5px; margin-bottom: 12px; flex-wrap: wrap; }
+  .step-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 10.5px; font-weight: 700; color: var(--muted);
+    background: #fff; border: 1px solid var(--border); border-radius: 999px;
+    padding: 3px 10px 3px 4px; transition: all .2s ease;
+  }
+  .step-chip .n {
+    width: 17px; height: 17px; border-radius: 50%;
+    background: var(--gray); border: 1px solid var(--border); color: var(--muted);
+    font-size: 9.5px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step-chip.cur { color: var(--accent-d); border-color: var(--accent-bd); background: var(--accent-bg); }
+  .step-chip.cur .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step-chip.done { color: var(--ok-d); border-color: var(--ok-bd); background: var(--ok-bg); }
+  .step-chip.done .n { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+  .step { display: none; }
+  .step.active { display: block; animation: drop .3s ease; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+
+  .step-intro { font-size: 12.5px; color: var(--muted); margin: 0 0 10px; line-height: 1.55; }
+  .step-intro b { color: var(--primary); }
+
+  .opt-row { display: flex; align-items: stretch; gap: 6px; margin-bottom: 6px; }
+  .opt {
+    flex: 1;
+    display: flex; align-items: flex-start; gap: 9px;
+    border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    padding: 8px 11px; cursor: pointer; font-size: 12.5px; line-height: 1.45;
+    transition: all .15s ease; margin-bottom: 0;
+  }
+  .opt:hover { border-color: var(--accent); background: var(--accent-bg); }
+  .opt input { margin: 2px 0 0; accent-color: var(--accent); flex-shrink: 0; width: 15px; height: 15px; cursor: pointer; }
+  .opt.good { border-color: var(--ok-bd); background: var(--ok-bg); }
+  .opt.bad { border-color: var(--bad-bd); background: var(--bad-bg); }
+  .opt.reveal-ok { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok-bd); background: var(--ok-bg); }
+
+  .tip {
+    align-self: center;
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 1px solid var(--accent-bd); background: var(--accent-bg); color: var(--accent-d);
+    font-family: inherit; font-size: 11px; font-weight: 800; font-style: italic;
+    cursor: help; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: all .15s ease; padding: 0;
+  }
+  .tip:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tip:focus-visible { outline: 2px solid var(--accent-d); outline-offset: 2px; }
+
+  .tip-pop {
+    position: absolute; z-index: 60; width: 250px;
+    background: var(--primary); color: #fff;
+    font-size: 11px; line-height: 1.45; font-weight: 500;
+    padding: 8px 10px; border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(15,23,42,.3);
+    display: none; pointer-events: none;
+  }
+  .tip-pop.show { display: block; animation: drop .15s ease; }
+
+  .rowline {
+    border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    padding: 9px 11px; margin-bottom: 7px;
+    display: grid; grid-template-columns: 1fr 230px; gap: 10px; align-items: center;
+    transition: border-color .2s, background .2s;
+  }
+  .rowline.good { border-color: var(--ok-bd); background: var(--ok-bg); }
+  .rowline.bad { border-color: var(--bad-bd); background: var(--bad-bg); }
+  .rowline.locked select { pointer-events: none; opacity: .9; }
+  .rl-top { display: flex; align-items: center; gap: 6px; }
+  .rl-obj { font-size: 12.5px; font-weight: 700; line-height: 1.35; }
+  .rl-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .rowline select {
+    width: 100%; padding: 7px 8px; border: 1px solid var(--border); border-radius: 7px;
+    font-family: inherit; font-size: 11.5px; line-height: 1.35; background: #fff; color: var(--primary); cursor: pointer;
+  }
+  .rowline select:focus { outline: 2px solid var(--accent-bd); border-color: var(--accent); }
+  .rowline.revealed select { border-color: var(--ok-bd); }
+  .rl-reveal {
+    grid-column: 1 / -1; display: none;
+    font-size: 11px; line-height: 1.45; color: var(--ok-d);
+    background: var(--ok-bg); border: 1px dashed var(--ok); border-radius: 6px;
+    padding: 5px 9px;
+  }
+  .rl-reveal.show { display: block; }
+
+  .cands { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+  .cand { border: 1px solid var(--border); border-radius: 8px; background: #fff; padding: 8px 9px; display: flex; flex-direction: column; gap: 4px; }
+  .cand-name { font-size: 11.5px; font-weight: 800; }
+  .cand-role { font-size: 10px; color: var(--muted); line-height: 1.35; }
+  .cand-chip { align-self: flex-start; font-size: 9px; font-weight: 700; border-radius: 999px; padding: 1px 7px; line-height: 1.6; }
+  .chip-train { background: var(--ok-bg); color: var(--ok-d); border: 1px solid var(--ok-bd); }
+  .chip-notrain { background: var(--bad-bg); color: var(--bad-d); border: 1px solid var(--bad-bd); }
+
+  .feedback { display: none; border-radius: 8px; padding: 8px 11px; font-size: 12px; line-height: 1.5; margin-top: 8px; }
+  .feedback.show { display: block; animation: drop .2s ease; }
+  .feedback.ok { background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok-d); }
+  .feedback.bad { background: var(--bad-bg); border: 1px solid var(--bad-bd); color: var(--bad-d); }
+
+  .hint-box {
+    display: none; margin-top: 8px;
+    background: var(--warn-bg); border: 1px solid var(--warn-bd); border-left: 3px solid var(--warn);
+    border-radius: 8px; padding: 8px 10px; font-size: 11.5px; line-height: 1.5;
+  }
+  .hint-box.show { display: block; }
+  .hint-box strong { color: var(--warn); }
+
+  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn {
+    padding: 9px 16px; border-radius: var(--r);
+    font-size: 12.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border); background: #fff; color: var(--primary);
+    font-family: inherit; transition: all .15s ease;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn:hover { background: var(--gray); border-color: var(--muted); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-d); border-color: var(--accent-d); }
+  .btn-ghost { color: var(--muted); }
+  .btn-next { animation: drop .25s ease; }
+  .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  /* Программа по шаблону */
+  .doc {
+    border: 1px solid var(--border); border-radius: 6px; background: #fff;
+    padding: 14px 16px; font-size: 11.5px; line-height: 1.5;
+  }
+  .doc-approve { text-align: right; font-size: 10.5px; line-height: 1.5; color: var(--primary); margin-bottom: 10px; white-space: pre-line; }
+  .doc-title { text-align: center; font-size: 13.5px; font-weight: 800; letter-spacing: .02em; margin: 0 0 10px; }
+  .doc-tbl { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+  .doc-tbl th, .doc-tbl td { border: 1px solid var(--border); padding: 5px 8px; text-align: left; vertical-align: top; }
+  .doc-tbl th { background: var(--gray); font-size: 10px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  .doc-tbl td.k { width: 150px; font-weight: 700; background: var(--gray); }
+  .doc-tbl .dayrow td { background: var(--accent-bg); font-weight: 800; color: var(--accent-d); font-size: 10.5px; }
+  .doc-h { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 10px 0 5px; }
+  .doc-sign { font-size: 10.5px; color: var(--primary); margin-top: 10px; }
+  .doc-note { font-size: 10.5px; color: var(--muted); margin-top: 8px; }
+
+  @media (max-width: 760px) {
+    body { padding: 10px 8px; }
+    .cands { grid-template-columns: 1fr 1fr; }
+    .rowline { grid-template-columns: 1fr; }
+    .prog-head { grid-template-columns: 1fr; }
+    .prog-badge { justify-self: start; }
+    .actions { flex-direction: column; align-items: stretch; }
+    .actions .btn { justify-content: center; }
+    .doc { padding: 10px; }
+    .doc-tbl td.k { width: 90px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="prog-head">
+    <div>
+      <div class="prog-title">Программа проведения внутреннего аудита СЭМ</div>
+      <div class="prog-meta">Завод «Стекло» · плановый аудит 16–17 ноября 2026 года · годовая программа аудитов утверждена 15.12.2025</div>
+    </div>
+    <div class="prog-badge">Проект программы<small>соберите свой вариант</small></div>
+  </div>
+
+  <div class="steps-ind" id="stepsInd"></div>
+
+  <!-- ШАГ 1 -->
+  <div class="step active" id="st1">
+    <p class="step-intro"><b>Шаг 1. Определите объекты аудита.</b> Объект аудита подразделение или элемент системы, где действуют требования СЭМ. Включите производственные процессы со значимыми аспектами, места хранения и накопления, управляющие процессы экологической службы и вспомогательные здания. Функции, которые не создают экологических требований для завода, в объекты не входят.</p>
+    <div id="objGroup"></div>
+    <div class="hint-box" id="hint1"><strong>Подсказка.</strong> Объект там, где есть выбросы, отходы, риски проливов или управление экологическими требованиями. Бухгалтерский учет и рекламные кампании к СЭМ не относятся.</div>
+    <div class="feedback" id="fb1"></div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="check1()">Проверить объекты</button>
+      <button class="btn btn-ghost" onclick="toggleHint(1)">Подсказка</button>
+      <button class="btn btn-primary btn-next" id="next1" hidden onclick="go(2)">Дальше →</button>
+    </div>
+  </div>
+
+  <!-- ШАГ 2 -->
+  <div class="step" id="st2">
+    <p class="step-intro"><b>Шаг 2. Определите критерии аудита.</b> Критерий показывает, с чем мы сравниваем факт на площадке. Для каждого объекта выберите набор документов, по которым проводим проверку: рабочие критерии операций, инструкции по обращению с отходами, экологические приложения к договорам или реестр обязательств. Документы, которые не задают экологических требований, критериями не являются.</p>
+    <div id="critRows"></div>
+    <div class="hint-box" id="hint2"><strong>Подсказка.</strong> Сверяйте объект и документы: критерии всегда берут из правил, которые действуют именно на этом участке.</div>
+    <div class="feedback" id="fb2"></div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="go(1)">← Назад</button>
+      <button class="btn btn-primary" onclick="check2()">Проверить критерии</button>
+      <button class="btn btn-ghost" onclick="toggleHint(2)">Подсказка</button>
+      <button class="btn btn-primary btn-next" id="next2" hidden onclick="go(3)">Дальше →</button>
+    </div>
+  </div>
+
+  <!-- ШАГ 3 -->
+  <div class="step" id="st3">
+    <p class="step-intro"><b>Шаг 3. Назначьте аудиторов.</b> Для каждого объекта выберите внутреннего аудитора. Действуют два правила: аудитор не проверяет собственные процессы и документы, а в команду входит только сотрудник с действующим сертификатом внутреннего аудитора. Представитель подразделения участвует в проверке как проверяемая сторона и в аудитору не назначается.</p>
+    <div class="cands" id="cands"></div>
+    <div id="auditRows"></div>
+    <div class="hint-box" id="hint3"><strong>Подсказка.</strong> Смотрите на зону ответственности кандидата: начальник цеха варки не аудирует свой цех, инженер по ООС не аудирует свою службу. Кандидат без сертификата не входит в команду ни на один объект.</div>
+    <div class="feedback" id="fb3"></div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="go(2)">← Назад</button>
+      <button class="btn btn-primary" onclick="check3()">Проверить аудиторов</button>
+      <button class="btn btn-ghost" onclick="toggleHint(3)">Подсказка</button>
+      <button class="btn btn-primary btn-next" id="next3" hidden onclick="go(4)">Дальше →</button>
+    </div>
+  </div>
+
+  <!-- ШАГ 4 -->
+  <div class="step" id="st4">
+    <p class="step-intro"><b>Шаг 4. Установите периодичность.</b> Периодичность закрепляют в годовой программе аудитов и выбирают по риску. Объекты высокого риска с выбросами, техническими жидкостями и отходами проверяют раз в полгода, чтобы поймать отклонения до того, как они накопятся. Объекты без значимых аспектов проверяют раз в год: чаще тратить время аудиторов и подразделения не нужно.</p>
+    <div id="freqRows"></div>
+    <div class="hint-box" id="hint4"><strong>Подсказка.</strong> Сравните факторы риска объекта с частотой: чем тяжелее последствие отклонения, тем короче интервал между проверками.</div>
+    <div class="feedback" id="fb4"></div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="go(3)">← Назад</button>
+      <button class="btn btn-primary" onclick="check4()">Проверить периодичность</button>
+      <button class="btn btn-ghost" onclick="toggleHint(4)">Подсказка</button>
+      <button class="btn btn-primary btn-next" id="next4" hidden onclick="go(5)">Дальше →</button>
+    </div>
+  </div>
+
+  <!-- ШАГ 5 -->
+  <div class="step" id="st5">
+    <p class="step-intro"><b>Шаг 5. Соберите программу двух дней аудита.</b> Проверка идет два дня: 16 и 17 ноября 2026 года. Вводное совещание открывает первый день: команда подтверждает с представителями подразделений план, область и порядок работы. Заключительное совещание закрывает второй день: после закрытого совещания аудиторов и классификации находок команда озвучивает наблюдения и несоответствия руководителям. Отметьте элементы, которые входят в программу двух дней, и выберите маршрут найденного несоответствия.</p>
+    <div id="dayGroup"></div>
+    <div class="hint-box" id="hint5"><strong>Подсказка.</strong> Совещания открывают и закрывают проверку, свидетельства собирают на площадке и в документах. Несоответствие без записи не попадет в план действий, и его результативность никто не проверит.</div>
+    <div class="feedback" id="fb5"></div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="go(4)">← Назад</button>
+      <button class="btn btn-primary" onclick="check5()">Проверить программу дня</button>
+      <button class="btn btn-ghost" onclick="toggleHint(5)">Подсказка</button>
+      <button class="btn btn-primary btn-next" id="next5" hidden onclick="go(6)">Открыть программу аудита →</button>
+    </div>
+  </div>
+
+  <!-- ШАГ 6: ПРОГРАММА ПО ШАБЛОНУ -->
+  <div class="step" id="st6">
+    <div class="doc" id="docBody"></div>
+    <div class="actions">
+      <a class="btn btn-primary" href="programma-vnutrennego-audita.docx" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Скачать шаблон программы аудита
+      </a>
+      <button class="btn btn-ghost" onclick="go(1)">← Вернуться к шагам</button>
+      <button class="btn" onclick="resetAll()">Пройти заново</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="tip-pop" id="tipPop"></div>
+
+<script>
+  const OBJECTS = [
+    { id: 'var', t: 'Цех варки стекла', ok: true, tip: 'Основной производственный процесс со значимыми аспектами: выбросы от газовых печей, потребление газа.' },
+    { id: 'cut', t: 'Цех раскроя', ok: true, tip: 'Производственный процесс: образование стекольного боя, шум, обращение с отходами раскроя.' },
+    { id: 'wh', t: 'Склад технических жидкостей', ok: true, tip: 'Риск проливов и загрязнения почвы: хранение масел и реагентов на удерживающих поддонах.' },
+    { id: 'acc', t: 'Площадка накопления отходов', ok: true, tip: 'Правила накопления и лимиты отходов: значимый аспект и обязательные требования закона.' },
+    { id: 'pur', t: 'Отдел закупок', ok: true, tip: 'Экологические требования в договорах с поставщиками и подрядчиками: принятые обязательства.' },
+    { id: 'eco', t: 'Экологическая служба', ok: true, tip: 'Управляющий процесс СЭМ: реестры, мониторинг, оценка соответствия, отчетность.' },
+    { id: 'adm', t: 'Административный корпус', ok: true, tip: 'Вспомогательные процессы без значимых аспектов: офисные отходы и коммуникации. Проверка раз в год.' },
+    { id: 'fin', t: 'Бухгалтерия: расчет зарплаты и налоговая отчетность', ok: false, tip: 'Расчет зарплаты и налоговая отчетность не относятся к СЭМ: финансовый аудит идет вне критериев экологического менеджмента.' },
+    { id: 'mkt', t: 'Отдел маркетинга: рекламные кампании', ok: false, tip: 'Рекламные кампании не создают экологических требований для предприятия: это не объект СЭМ.' }
+  ];
+
+  const CRIT_SETS = {
+    c1: 'Технологические карты и рабочие критерии операций варки и газоочистки',
+    c2: 'Инструкции по обращению с отходами и правила накопления на площадке',
+    c3: 'Экологические приложения к договорам и требования к поставщикам',
+    c4: 'Реестр обязательств соответствия и процедура мониторинга и оценки результатов',
+    d1: 'Финансовые отчеты и планы рекламных кампаний'
+  };
+  const CRIT_ROWS = [
+    { obj: 'Цех варки стекла', sub: 'выбросы, газовое оборудование, рабочие операции', correct: 'c1' },
+    { obj: 'Площадка накопления отходов', sub: 'накопление, маркировка, передача подрядчику', correct: 'c2' },
+    { obj: 'Отдел закупок', sub: 'экологические условия в договорах с поставщиками', correct: 'c3' },
+    { obj: 'Экологическая служба', sub: 'обязательства, мониторинг, отчетность', correct: 'c4' }
+  ];
+  const CRIT_OWNER = { c1: 'Цех варки стекла', c2: 'Площадка накопления отходов', c3: 'Отдел закупок', c4: 'Экологическая служба' };
+
+  const CANDS = [
+    { id: 'ivanova', name: 'Иванова А.С.', role: 'Ведущий инженер по качеству, отдел качества', trained: true },
+    { id: 'petrov', name: 'Петров В.И.', role: 'Инженер по ООС, экологическая служба', trained: true },
+    { id: 'sidorova', name: 'Сидорова Е.М.', role: 'Специалист по охране труда, служба ОТ и ПБ', trained: true },
+    { id: 'kozlov', name: 'Козлов Д.А.', role: 'Начальник цеха варки стекла', trained: false }
+  ];
+  const AUDIT_ROWS = [
+    { obj: 'Цех варки стекла', rep: 'Козлов Д.А., начальник цеха', ok: ['ivanova', 'petrov', 'sidorova'],
+      err: { kozlov: 'Двойное нарушение: начальник цеха варки не может проверять свой цех, и у него нет сертификата внутреннего аудитора.' } },
+    { obj: 'Экологическая служба', rep: 'Петров В.И., инженер по ООС', ok: ['ivanova', 'sidorova'],
+      err: { petrov: 'Нарушен принцип независимости: инженер по ООС не может проверять собственную службу и свои реестры.', kozlov: 'Нет сертификата внутреннего аудитора.' } },
+    { obj: 'Отдел закупок', rep: 'Начальник отдела снабжения', ok: ['ivanova', 'petrov', 'sidorova'],
+      err: { kozlov: 'Нет сертификата внутреннего аудитора.' } },
+    { obj: 'Склад и площадка накопления', rep: 'Заведующий складом', ok: ['ivanova', 'petrov', 'sidorova'],
+      err: { kozlov: 'Нет сертификата внутреннего аудитора.' } }
+  ];
+
+  const FREQ_ROWS = [
+    { obj: 'Цех варки стекла', risk: 'выбросы в воздух, газовое оборудование, пожарная опасность', correct: 'half',
+      why: 'Объекты высокого риска с выбросами и газовым оборудованием проверяют раз в полгода: отклонения удается поймать до того, как они накопятся в превышения.' },
+    { obj: 'Склад технических жидкостей', risk: 'риски проливов и загрязнения почвы', correct: 'half',
+      why: 'Объекты высокого риска с техническими жидкостями и угрозой проливов проверяют раз в полгода: состояние тары и поддонов остается под контролем.' },
+    { obj: 'Отдел закупок', risk: 'договорные обязательства, физических воздействий на площадке нет', correct: 'year',
+      why: 'Физических воздействий на площадке нет, риски связаны с условиями договоров. Такие объекты проверяют раз в год.' },
+    { obj: 'Административный корпус', risk: 'офисные процессы, значимых аспектов нет', correct: 'year',
+      why: 'Значимых аспектов нет: офисные процессы слабо влияют на окружающую среду. Такие объекты проверяют раз в год.' }
+  ];
+
+  const DAY_ITEMS = [
+    { id: 'open', t: 'Вводное совещание в начале первого дня: цели, область, порядок и контакты', ok: true,
+      tip: 'Вводное совещание открывает первый день аудита: команда подтверждает план, область и порядок работы с представителями подразделений.' },
+    { id: 'close', t: 'Заключительное совещание в конце второго дня: наблюдения и несоответствия', ok: true,
+      tip: 'Заключительное совещание закрывает второй день: после закрытого совещания аудиторов команде есть что предъявить руководителям.' },
+    { id: 'site', t: 'Интервью работников и наблюдение за операциями на площадке', ok: true,
+      tip: 'Свидетельства собирают на площадке: интервью и наблюдение показывают, совпадает ли фактическая работа с документами.' },
+    { id: 'docs', t: 'Просмотр документов и записей по чек-листу', ok: true,
+      tip: 'Документы и записи просматривают по чек-листу: журналы, протоколы, листы согласования подтверждают прослеживаемость.' },
+    { id: 'memo', t: 'Экзамен работников на заучивание текста экологической политики', ok: false,
+      tip: 'Заучивание текста политики не проверяет осведомленность. Работник объясняет своими словами, как его действия влияют на обязательства завода.' },
+    { id: 'fin', t: 'Проверка бухгалтерских отчетов подразделений', ok: false,
+      tip: 'Бухгалтерские отчеты не входят в область и критерии экологического аудита.' }
+  ];
+  const NC_ITEMS = [
+    { id: '1', t: 'Устранить на месте и не вносить в отчет: отклонение небольшое, подразделение справится само.', ok: false,
+      tip: 'Устранение без записи скрывает несоответствие: система не получит данных для анализа причин, а следующий аудит увидит повтор того же отклонения.' },
+    { id: '2', t: 'Зафиксировать в отчете, сформулировать несоответствие и передать в план действий с ответственным и сроком.', ok: true,
+      tip: 'Верный маршрут: запись в отчете, формулировка несоответствия и задача в плане действий с ответственным и сроком. Результативность проверим по пункту 10.2.' },
+    { id: '3', t: 'Передать руководителю подразделения устно и договориться о сроке устранения без записи в отчете.', ok: false,
+      tip: 'Устная договоренность не оставляет свидетельства. Несоответствие не попадет в план действий, и результативность устранения никто не проверит.' }
+  ];
+
+  const STEP_NAMES = ['Объекты', 'Критерии', 'Аудиторы', 'Периодичность', 'Дни аудита', 'Программа'];
+
+  const S = {
+    step: 1,
+    done: { 1: false, 2: false, 3: false, 4: false, 5: false },
+    fails: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+    revealed: { 1: false, 2: false, 3: false, 4: false, 5: false },
+    picks: {}
+  };
+
+  const $ = id => document.getElementById(id);
+  const tipPop = $('tipPop');
+
+  function shuffle(a) {
+    const x = a.slice();
+    for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
+    return x;
+  }
+
+  /* Тултипы */
+  let tipFor = null;
+  function showTip(btn) {
+    const text = btn.dataset.tip;
+    if (!text) return;
+    tipFor = btn;
+    tipPop.textContent = text;
+    tipPop.classList.add('show');
+    const r = btn.getBoundingClientRect();
+    const cr = document.querySelector('.container').getBoundingClientRect();
+    tipPop.style.left = '0px'; tipPop.style.top = '0px';
+    const h = tipPop.offsetHeight;
+    let top = r.top - h - 8;
+    if (top < 4) top = r.bottom + 8;
+    let left = r.left + r.width / 2 - 125;
+    left = Math.max(cr.left + 4, Math.min(left, cr.right - 254));
+    tipPop.style.top = (top + window.scrollY) + 'px';
+    tipPop.style.left = (left + window.scrollX) + 'px';
+  }
+  function hideTip() { tipFor = null; tipPop.classList.remove('show'); }
+
+  document.addEventListener('mouseover', e => { const t = e.target.closest('.tip'); if (t) showTip(t); });
+  document.addEventListener('mouseout', e => { const t = e.target.closest('.tip'); if (t && tipFor === t) hideTip(); });
+  document.addEventListener('focusin', e => { const t = e.target.closest('.tip'); if (t) showTip(t); });
+  document.addEventListener('focusout', e => { const t = e.target.closest('.tip'); if (t && tipFor === t) hideTip(); });
+  document.addEventListener('click', e => {
+    const t = e.target.closest('.tip');
+    if (t) { if (tipFor === t && tipPop.classList.contains('show') && e.detail > 0) hideTip(); else showTip(t); return; }
+    if (!e.target.closest('.tip-pop')) hideTip();
+  });
+  window.addEventListener('resize', hideTip);
+
+  function buildInd() {
+    const w = $('stepsInd');
+    w.innerHTML = '';
+    STEP_NAMES.forEach((n, i) => {
+      const k = i + 1;
+      const c = document.createElement('span');
+      c.className = 'step-chip' + (S.step === k ? ' cur' : '') + (S.done[k] ? ' done' : '');
+      c.innerHTML = `<span class="n">${S.done[k] ? '✓' : k}</span>${n}`;
+      w.appendChild(c);
+    });
+  }
+
+  function go(k) {
+    hideTip();
+    S.step = k;
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    $('st' + k).classList.add('active');
+    if (k === 6) buildDoc();
+    buildInd();
+    window.scrollTo(0, 0);
+    resizeIframe();
+  }
+
+  function toggleHint(k) { $('hint' + k).classList.toggle('show'); resizeIframe(); }
+
+  function fb(k, ok, html) {
+    const f = $('fb' + k);
+    f.className = 'feedback show ' + (ok ? 'ok' : 'bad');
+    f.innerHTML = html;
+  }
+
+  function noteReveal(k) {
+    S.fails[k]++;
+    if (S.fails[k] === 2 && !S.revealed[k]) {
+      S.revealed[k] = true;
+      reveal(k);
+      return ' Включены визуальные подсказки: верные варианты отмечены зеленым.';
+    }
+    return '';
+  }
+
+  function reveal(k) {
+    if (k === 1) OBJECTS.forEach(o => { if (o.ok) document.querySelector(`[data-obj="${o.id}"] .opt`).classList.add('reveal-ok'); });
+    if (k === 2) CRIT_ROWS.forEach((r, i) => {
+      const row = document.querySelector(`#critRows .rowline[data-row="${i}"]`);
+      row.classList.add('revealed');
+      const d = row.querySelector('.rl-reveal');
+      d.textContent = 'Верный набор для этого объекта: ' + CRIT_SETS[r.correct] + '.';
+      d.classList.add('show');
+    });
+    if (k === 3) AUDIT_ROWS.forEach((r, i) => {
+      const row = document.querySelector(`#auditRows .rowline[data-row="${i}"]`);
+      row.classList.add('revealed');
+      const d = row.querySelector('.rl-reveal');
+      d.textContent = 'Подходящие аудиторы: ' + r.ok.map(id => CANDS.find(c => c.id === id).name).join(', ') + '.';
+      d.classList.add('show');
+    });
+    if (k === 4) FREQ_ROWS.forEach((r, i) => {
+      const row = document.querySelector(`#freqRows .rowline[data-row="${i}"]`);
+      row.classList.add('revealed');
+      const d = row.querySelector('.rl-reveal');
+      d.textContent = 'Периодичность для этого объекта: ' + (r.correct === 'half' ? 'раз в полгода' : 'раз в год') + '.';
+      d.classList.add('show');
+    });
+    if (k === 5) {
+      document.querySelectorAll('[data-day]').forEach(w => { if (DAY_ITEMS.find(d => d.id === w.dataset.day).ok) w.querySelector('.opt').classList.add('reveal-ok'); });
+      document.querySelector('[data-nc="2"] .opt').classList.add('reveal-ok');
+    }
+  }
+
+  /* Шаг 1 */
+  function buildObjects() {
+    const w = $('objGroup');
+    w.innerHTML = '';
+    OBJECTS.forEach(o => {
+      const row = document.createElement('div');
+      row.className = 'opt-row';
+      row.dataset.obj = o.id;
+      row.innerHTML = `
+        <label class="opt"><input type="checkbox" value="${o.id}" onchange="touch1()"><span>${o.t}</span></label>
+        <button class="tip" data-tip="" hidden aria-label="Разбор: ${o.t}">i</button>`;
+      w.appendChild(row);
+    });
+  }
+  function touch1() {
+    if (S.done[1]) return;
+    document.querySelectorAll('[data-obj] .opt').forEach(o => o.classList.remove('good', 'bad'));
+    $('fb1').className = 'feedback';
+  }
+  function check1() {
+    if (S.done[1]) return;
+    hideTip();
+    const sel = [...document.querySelectorAll('[data-obj] input:checked')].map(i => i.value);
+    let ok = true;
+    OBJECTS.forEach(o => {
+      const row = document.querySelector(`[data-obj="${o.id}"]`);
+      const lab = row.querySelector('.opt');
+      const tip = row.querySelector('.tip');
+      const on = sel.includes(o.id);
+      const right = on === o.ok;
+      if (!right) ok = false;
+      lab.classList.remove('good', 'bad', 'reveal-ok');
+      lab.classList.add(right ? 'good' : 'bad');
+      tip.dataset.tip = o.tip;
+      tip.hidden = false;
+    });
+    if (ok) {
+      S.done[1] = true;
+      fb(1, true, '<strong>Объекты определены верно.</strong> Наведите курсор на кнопку разбора у любой строки, чтобы увидеть обоснование.');
+      $('next1').hidden = false;
+    } else {
+      fb(1, false, '<strong>Есть ошибки.</strong> Наведите курсор на кнопки разбора у отмеченных строк: там объяснение, почему объект входит или не входит в проверку.' + noteReveal(1));
+    }
+    buildInd();
+    resizeIframe();
+  }
+
+  /* Шаг 2 */
+  function buildCrit() {
+    const w = $('critRows');
+    w.innerHTML = '';
+    CRIT_ROWS.forEach((r, i) => {
+      const opts = shuffle(Object.values(CRIT_SETS));
+      const d = document.createElement('div');
+      d.className = 'rowline';
+      d.dataset.row = i;
+      d.innerHTML = `
+        <div>
+          <div class="rl-top"><span class="rl-obj">${r.obj}</span><button class="tip" data-tip="" hidden aria-label="Разбор: ${r.obj}">i</button></div>
+          <div class="rl-sub">${r.sub}</div>
+        </div>
+        <select onchange="touch2(${i})" aria-label="Критерии для объекта ${r.obj}">
+          <option value="">– по каким документам проводим проверку –</option>
+          ${opts.map(o => `<option value="${o}">${o}</option>`).join('')}
+        </select>
+        <div class="rl-reveal"></div>`;
+      w.appendChild(d);
+    });
+  }
+  function touch2(i) {
+    if (S.done[2]) return;
+    const row = document.querySelector(`#critRows .rowline[data-row="${i}"]`);
+    row.classList.remove('good', 'bad');
+    $('fb2').className = 'feedback';
+  }
+  function check2() {
+    if (S.done[2]) return;
+    hideTip();
+    let ok = true;
+    CRIT_ROWS.forEach((r, i) => {
+      const row = document.querySelector(`#critRows .rowline[data-row="${i}"]`);
+      const val = row.querySelector('select').value;
+      const tip = row.querySelector('.tip');
+      const good = val === CRIT_SETS[r.correct];
+      if (!good) ok = false;
+      row.classList.remove('good', 'bad');
+      row.classList.add(good ? 'good' : 'bad');
+      let msg;
+      if (good) msg = 'Верно. По этим документам проводим проверку объекта: факт на площадке сверяем с установленными правилами.';
+      else if (!val) msg = 'Критерии не выбраны: без документов проверка превращается в личное впечатление аудитора.';
+      else if (val === CRIT_SETS.d1) msg = 'Финансовые отчеты и планы рекламных кампаний не задают критериев СЭМ: проверку проводим по экологическим требованиям, а не по финансам и маркетингу.';
+      else msg = 'Этот набор документов относится к другому объекту: ' + CRIT_OWNER[Object.keys(CRIT_SETS).find(k => CRIT_SETS[k] === val)] + '. Для объекта «' + r.obj + '» проверку проводим по другим документам.';
+      tip.dataset.tip = msg;
+      tip.hidden = false;
+    });
+    if (ok) {
+      S.done[2] = true;
+      document.querySelectorAll('#critRows .rowline').forEach(r => r.classList.add('locked'));
+      fb(2, true, '<strong>Критерии подобраны.</strong> По каждому объекту понятно, с чем сверяем факт на площадке.');
+      $('next2').hidden = false;
+    } else {
+      fb(2, false, '<strong>Есть ошибки.</strong> Откройте разбор у красных строк и сверьте объект с набором документов.' + noteReveal(2));
+    }
+    buildInd();
+    resizeIframe();
+  }
+
+  /* Шаг 3 */
+  function buildAudit() {
+    const cw = $('cands');
+    cw.innerHTML = '';
+    CANDS.forEach(c => {
+      const d = document.createElement('div');
+      d.className = 'cand';
+      d.innerHTML = `<span class="cand-name">${c.name}</span><span class="cand-role">${c.role}</span><span class="cand-chip ${c.trained ? 'chip-train' : 'chip-notrain'}">${c.trained ? 'Сертификат аудитора' : 'Не обучен аудиту'}</span>`;
+      cw.appendChild(d);
+    });
+    const w = $('auditRows');
+    w.innerHTML = '';
+    AUDIT_ROWS.forEach((r, i) => {
+      const d = document.createElement('div');
+      d.className = 'rowline';
+      d.dataset.row = i;
+      d.innerHTML = `
+        <div>
+          <div class="rl-top"><span class="rl-obj">${r.obj}</span><button class="tip" data-tip="" hidden aria-label="Разбор: ${r.obj}">i</button></div>
+          <div class="rl-sub">От подразделения: ${r.rep}</div>
+        </div>
+        <select onchange="touch3(${i})" aria-label="Аудитор для объекта ${r.obj}">
+          <option value="">– выберите аудитора –</option>
+          ${CANDS.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
+        </select>
+        <div class="rl-reveal"></div>`;
+      w.appendChild(d);
+    });
+  }
+  function touch3(i) {
+    if (S.done[3]) return;
+    const row = document.querySelector(`#auditRows .rowline[data-row="${i}"]`);
+    row.classList.remove('good', 'bad');
+    $('fb3').className = 'feedback';
+  }
+  function check3() {
+    if (S.done[3]) return;
+    hideTip();
+    let ok = true;
+    AUDIT_ROWS.forEach((r, i) => {
+      const row = document.querySelector(`#auditRows .rowline[data-row="${i}"]`);
+      const val = row.querySelector('select').value;
+      const tip = row.querySelector('.tip');
+      S.picks['aud' + i] = val;
+      const good = val && r.ok.includes(val);
+      if (!good) ok = false;
+      row.classList.remove('good', 'bad');
+      row.classList.add(good ? 'good' : 'bad');
+      let msg;
+      if (good) msg = 'Верно. Аудитор независим от подразделения и имеет действующий сертификат.';
+      else if (!val) msg = 'Аудитор для объекта не назначен.';
+      else msg = r.err[val];
+      tip.dataset.tip = msg;
+      tip.hidden = false;
+    });
+    if (ok) {
+      S.done[3] = true;
+      document.querySelectorAll('#auditRows .rowline').forEach(r => r.classList.add('locked'));
+      fb(3, true, '<strong>Команда назначена.</strong> Ни один аудитор не проверяет свои процессы, у всех назначенных есть подтвержденная компетентность.');
+      $('next3').hidden = false;
+    } else {
+      fb(3, false, '<strong>Есть конфликты.</strong> Откройте разбор у красных строк: там причина, по которой назначение невозможно.' + noteReveal(3));
+    }
+    buildInd();
+    resizeIframe();
+  }
+
+  /* Шаг 4 */
+  function buildFreq() {
+    const w = $('freqRows');
+    w.innerHTML = '';
+    FREQ_ROWS.forEach((r, i) => {
+      const d = document.createElement('div');
+      d.className = 'rowline';
+      d.dataset.row = i;
+      d.innerHTML = `
+        <div>
+          <div class="rl-top"><span class="rl-obj">${r.obj}</span><button class="tip" data-tip="" hidden aria-label="Разбор: ${r.obj}">i</button></div>
+          <div class="rl-sub">Факторы риска: ${r.risk}</div>
+        </div>
+        <select onchange="touch4(${i})" aria-label="Периодичность для объекта ${r.obj}">
+          <option value="">– выберите периодичность –</option>
+          <option value="half">Раз в полгода</option>
+          <option value="year">Раз в год</option>
+        </select>
+        <div class="rl-reveal"></div>`;
+      w.appendChild(d);
+    });
+  }
+  function touch4(i) {
+    if (S.done[4]) return;
+    const row = document.querySelector(`#freqRows .rowline[data-row="${i}"]`);
+    row.classList.remove('good', 'bad');
+    $('fb4').className = 'feedback';
+  }
+  function check4() {
+    if (S.done[4]) return;
+    hideTip();
+    let ok = true;
+    FREQ_ROWS.forEach((r, i) => {
+      const row = document.querySelector(`#freqRows .rowline[data-row="${i}"]`);
+      const val = row.querySelector('select').value;
+      const tip = row.querySelector('.tip');
+      S.picks['freq' + i] = val;
+      const good = val === r.correct;
+      if (!good) ok = false;
+      row.classList.remove('good', 'bad');
+      row.classList.add(good ? 'good' : 'bad');
+      let msg;
+      if (good) msg = 'Верно. ' + r.why;
+      else if (!val) msg = 'Периодичность не установлена: без нее годовая программа не определяет, когда проверять объект.';
+      else if (val === 'year') msg = 'Для объекта высокого риска проверки раз в год недостаточно: отклонения накопятся за двенадцать месяцев до следующей проверки.';
+      else msg = 'Периодичность раз в полгода для объекта без значимых аспектов избыточна: она тратит время аудиторов и подразделения без пользы.';
+      tip.dataset.tip = msg;
+      tip.hidden = false;
+    });
+    if (ok) {
+      S.done[4] = true;
+      document.querySelectorAll('#freqRows .rowline').forEach(r => r.classList.add('locked'));
+      fb(4, true, '<strong>Периодичность установлена по риску.</strong> Объекты высокого риска проверяем раз в полгода, объекты без значимых аспектов раз в год.');
+      $('next4').hidden = false;
+    } else {
+      fb(4, false, '<strong>Есть ошибки.</strong> Откройте разбор у красных строк и сравните факторы риска с выбранной частотой.' + noteReveal(4));
+    }
+    buildInd();
+    resizeIframe();
+  }
+
+  /* Шаг 5 */
+  function buildDay() {
+    const w = $('dayGroup');
+    w.innerHTML = '';
+    const g1 = document.createElement('div');
+    g1.className = 'opt-row-wrap';
+    g1.innerHTML = '<div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 5px">Элементы программы двух дней</div>';
+    DAY_ITEMS.forEach(d => {
+      const row = document.createElement('div');
+      row.className = 'opt-row';
+      row.dataset.day = d.id;
+      row.innerHTML = `
+        <label class="opt"><input type="checkbox" value="${d.id}" onchange="touch5()"><span>${d.t}</span></label>
+        <button class="tip" data-tip="" hidden aria-label="Разбор: элемент программы">i</button>`;
+      g1.appendChild(row);
+    });
+    w.appendChild(g1);
+    const g2 = document.createElement('div');
+    g2.innerHTML = '<div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:10px 0 5px">Маршрут найденного несоответствия</div>';
+    NC_ITEMS.forEach(d => {
+      const row = document.createElement('div');
+      row.className = 'opt-row';
+      row.dataset.nc = d.id;
+      row.innerHTML = `
+        <label class="opt"><input type="radio" name="nc" value="${d.id}" onchange="touch5()"><span>${d.t}</span></label>
+        <button class="tip" data-tip="" hidden aria-label="Разбор: маршрут несоответствия">i</button>`;
+      g2.appendChild(row);
+    });
+    w.appendChild(g2);
+  }
+  function touch5() {
+    if (S.done[5]) return;
+    document.querySelectorAll('[data-day] .opt, [data-nc] .opt').forEach(o => o.classList.remove('good', 'bad'));
+    $('fb5').className = 'feedback';
+  }
+  function check5() {
+    if (S.done[5]) return;
+    hideTip();
+    const days = [...document.querySelectorAll('[data-day] input:checked')].map(i => i.value);
+    const nc = document.querySelector('input[name="nc"]:checked');
+    let ok = true;
+    DAY_ITEMS.forEach(d => {
+      const row = document.querySelector(`[data-day="${d.id}"]`);
+      const on = days.includes(d.id);
+      const right = on === d.ok;
+      if (!right) ok = false;
+      const lab = row.querySelector('.opt');
+      lab.classList.remove('good', 'bad', 'reveal-ok');
+      lab.classList.add(right ? 'good' : 'bad');
+      const tip = row.querySelector('.tip');
+      tip.dataset.tip = d.tip;
+      tip.hidden = false;
+    });
+    NC_ITEMS.forEach(d => {
+      const row = document.querySelector(`[data-nc="${d.id}"]`);
+      const on = nc && nc.value === d.id;
+      const right = on === d.ok;
+      if (on && !d.ok) ok = false;
+      if (!nc) ok = false;
+      const lab = row.querySelector('.opt');
+      lab.classList.remove('good', 'bad', 'reveal-ok');
+      if (on) lab.classList.add(d.ok ? 'good' : 'bad');
+      const tip = row.querySelector('.tip');
+      tip.dataset.tip = d.tip;
+      tip.hidden = false;
+    });
+    if (ok) {
+      S.done[5] = true;
+      fb(5, true, '<strong>Программа двух дней собрана.</strong> Совещания открывают первый день и закрывают второй, свидетельства собирают на площадке и в документах, несоответствие уходит в план действий.');
+      $('next5').hidden = false;
+    } else {
+      fb(5, false, '<strong>Есть ошибки.</strong> Откройте разбор у красных строк: там объяснение, почему элемент входит или не входит в программу двух дней.' + noteReveal(5));
+    }
+    buildInd();
+    resizeIframe();
+  }
+
+  /* Шаг 6: программа по шаблону */
+  function nameOf(id) { const c = CANDS.find(x => x.id === id); return c ? c.name : 'не назначен'; }
+  function buildDoc() {
+    const a0 = nameOf(S.picks['aud0']), a1 = nameOf(S.picks['aud1']), a2 = nameOf(S.picks['aud2']), a3 = nameOf(S.picks['aud3']);
+    const f = i => S.picks['freq' + i] === 'half' ? 'Раз в полгода' : 'Раз в год';
+    $('docBody').innerHTML = `
+      <div class="doc-approve">УТВЕРЖДАЮ
+Генеральный директор завода «Стекло»
+________________ / Смирнов К.Н. /
+«06» ноября 2026 г.</div>
+      <div class="doc-title">ПРОГРАММА ПРОВЕДЕНИЯ ВНУТРЕННЕГО АУДИТА СИСТЕМЫ ЭКОЛОГИЧЕСКОГО МЕНЕДЖМЕНТА (СЭМ)</div>
+      <table class="doc-tbl">
+        <tr><td class="k">Наименование организации</td><td>Завод «Стекло», производство листового стекла</td></tr>
+        <tr><td class="k">Основание проведения</td><td>Годовая программа внутренних аудитов СЭМ на 2026 год, утверждена 15.12.2025</td></tr>
+        <tr><td class="k">Даты проведения</td><td>16–17 ноября 2026 года</td></tr>
+        <tr><td class="k">Цель аудита</td><td>Проверка соответствия действующей СЭМ требованиям ГОСТ Р ИСО 14001-2016 и внутренним документам предприятия, оценка результативности и готовности к внешнему сертификационному аудиту</td></tr>
+        <tr><td class="k">Область аудита</td><td>Цех варки стекла, цех раскроя, склад технических жидкостей, площадка накопления отходов, отдел закупок, экологическая служба, административный корпус</td></tr>
+        <tr><td class="k">Критерии аудита</td><td>1. ГОСТ Р ИСО 14001-2016 (пункты 4.1–10.3). 2. Процедуры, рабочие инструкции и реестры СЭМ завода. 3. Применимые законодательные и другие требования из реестра обязательств</td></tr>
+        <tr><td class="k">Состав аудиторской группы</td><td>Руководитель группы: Иванова А.С., ведущий инженер по качеству, сертифицированный внутренний аудитор. Аудиторы: Петров В.И., инженер по ООС; Сидорова Е.М., специалист по охране труда. Козлов Д.А. в состав группы не включен: отсутствует сертификат внутреннего аудитора</td></tr>
+      </table>
+      <div class="doc-h">График проведения проверки</div>
+      <table class="doc-tbl">
+        <thead><tr><th>Время</th><th>Подразделение или процесс</th><th>Пункты ISO 14001</th><th>Внутренний аудитор (независимый)</th><th>Ответственный представитель</th></tr></thead>
+        <tbody>
+          <tr class="dayrow"><td colspan="5">День 1 — 16 ноября 2026 года</td></tr>
+          <tr><td>09:00–09:20</td><td>Вводное совещание: подтверждение плана, области и порядка</td><td>—</td><td>Вся группа, руководитель Иванова А.С.</td><td>Руководители подразделений</td></tr>
+          <tr><td>09:20–11:00</td><td>Цех варки стекла</td><td>6.1.2, 8.1, 9.1.1</td><td>${a0}</td><td>Козлов Д.А., начальник цеха</td></tr>
+          <tr><td>11:00–12:30</td><td>Склад технических жидкостей и площадка накопления отходов</td><td>8.1, 8.2, 9.1.1</td><td>${a3}</td><td>Заведующий складом</td></tr>
+          <tr class="dayrow"><td colspan="5">День 2 — 17 ноября 2026 года</td></tr>
+          <tr><td>09:00–10:30</td><td>Экологическая служба</td><td>6.1.2–6.1.4, 9.1.2, 10.2</td><td>${a1}</td><td>Петров В.И., инженер по ООС</td></tr>
+          <tr><td>10:30–12:00</td><td>Отдел закупок</td><td>7.4, 8.1</td><td>${a2}</td><td>Начальник отдела снабжения</td></tr>
+          <tr><td>13:00–14:00</td><td>Закрытое совещание аудиторской группы: подведение итогов, классификация находок</td><td>—</td><td>Вся группа</td><td>—</td></tr>
+          <tr><td>14:00–14:30</td><td>Заключительное совещание: озвучивание результатов и несоответствий</td><td>—</td><td>Вся группа, руководитель Иванова А.С.</td><td>Руководители подразделений</td></tr>
+        </tbody>
+      </table>
+      <div class="doc-h">Периодичность в годовой программе</div>
+      <table class="doc-tbl">
+        <thead><tr><th>Объект</th><th>Частота проверки</th></tr></thead>
+        <tbody>
+          <tr><td>Цех варки стекла</td><td>${f(0)}</td></tr>
+          <tr><td>Склад технических жидкостей</td><td>${f(1)}</td></tr>
+          <tr><td>Отдел закупок</td><td>${f(2)}</td></tr>
+          <tr><td>Административный корпус</td><td>${f(3)}</td></tr>
+        </tbody>
+      </table>
+      <div class="doc-sign">План разработал: руководитель группы аудиторов, ведущий инженер по качеству __________________ / Иванова А.С. / «05» ноября 2026 г.</div>
+      <div class="doc-note">Программа собрана из решений тренажера: объекты, критерии, назначения аудиторов и периодичность перенесены из шагов 1–4, состав группы проверен на независимость и компетентность.</div>`;
+  }
+
+  function resetAll() {
+    hideTip();
+    S.step = 1;
+    S.done = { 1: false, 2: false, 3: false, 4: false, 5: false };
+    S.fails = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    S.revealed = { 1: false, 2: false, 3: false, 4: false, 5: false };
+    S.picks = {};
+    [1, 2, 3, 4, 5].forEach(k => {
+      $('fb' + k).className = 'feedback';
+      $('hint' + k).classList.remove('show');
+      $('next' + k).hidden = true;
+    });
+    buildObjects();
+    buildCrit();
+    buildAudit();
+    buildFreq();
+    buildDay();
+    go(1);
+  }
+
+  function resizeIframe() {
+    if (window.parentIFrame && typeof window.parentIFrame.size === 'function') window.parentIFrame.size();
+  }
+
+  window.addEventListener('load', () => {
+    buildInd();
+    buildObjects();
+    buildCrit();
+    buildAudit();
+    buildFreq();
+    buildDay();
+    resizeIframe();
+    setTimeout(resizeIframe, 250);
+  });
+
+  if ('ResizeObserver' in window) {
+    let t;
+    new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(document.querySelector('.container'));
+  }
+</script>
+
+</body>
+</html>
