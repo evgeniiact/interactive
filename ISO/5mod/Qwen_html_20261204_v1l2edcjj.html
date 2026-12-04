@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<title>Конструктор слайда для директора: светофор KPI</title>
+<style>
+  :root {
+    --primary: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #ffffff;
+    --gray: #f8fafc;
+    --accent: #2563eb;
+    --accent-d: #1d4ed8;
+    --accent-bg: #eff6ff;
+    --accent-bd: #bfdbfe;
+    --ok: #16a34a;
+    --ok-d: #166534;
+    --ok-bg: #f0fdf4;
+    --ok-bd: #bbf7d0;
+    --warn: #d97706;
+    --warn-d: #b45309;
+    --warn-bg: #fffbeb;
+    --warn-bd: #fde68a;
+    --bad: #dc2626;
+    --bad-d: #991b1b;
+    --bad-bg: #fef2f2;
+    --bad-bd: #fecaca;
+    --navy: #1e3a8a;
+    --r: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { overflow: hidden; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--primary);
+    background: var(--bg);
+    padding: 12px;
+  }
+
+  .container { width: 100%; max-width: 760px; margin: 0 auto; }
+
+  /* Индикатор шагов */
+  .steps { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+  .step {
+    flex: 1; display: flex; align-items: center; gap: 7px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: #fff; padding: 5px 10px 5px 5px;
+    font-size: 10.5px; font-weight: 700; color: var(--muted);
+    transition: all .25s ease; min-width: 0;
+  }
+  .step .n {
+    width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+    background: var(--gray); border: 1px solid var(--border); color: var(--muted);
+    font-size: 10px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .25s ease;
+  }
+  .step .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step.cur { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-d); animation: stepPulse 1.8s ease infinite; }
+  .step.cur .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step.done { border-color: var(--ok-bd); background: var(--ok-bg); color: var(--ok-d); animation: none; }
+  .step.done .n { background: var(--ok); border-color: var(--ok); color: #fff; }
+  @keyframes stepPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(37,99,235,.35); }
+    60% { box-shadow: 0 0 0 7px rgba(37,99,235,0); }
+  }
+  .step-line { width: 14px; height: 2px; background: var(--border); flex-shrink: 0; border-radius: 1px; }
+  .step-line.done { background: var(--ok); }
+
+  .round { animation: rise .3s ease; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .round-cap { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-d); margin: 0 0 8px; }
+  .round-hint { font-size: 11.5px; color: var(--muted); margin: 0 0 9px; line-height: 1.45; }
+
+  /* Шаг 1: карточки повестки */
+  .agenda { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .ag-card {
+    display: flex; gap: 8px; align-items: flex-start; text-align: left;
+    border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    padding: 8px 10px; cursor: pointer; font-family: inherit;
+    font-size: 11.5px; line-height: 1.4; color: var(--primary);
+    transition: all .15s ease;
+  }
+  .ag-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .ag-card .box {
+    width: 17px; height: 17px; border-radius: 5px; flex-shrink: 0; margin-top: 1px;
+    border: 2px solid var(--border); background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; color: transparent;
+    transition: all .15s ease;
+  }
+  .ag-card.sel { border-color: var(--accent); background: var(--accent-bg); }
+  .ag-card.sel .box { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ag-card.good { border-color: var(--ok-bd); background: var(--ok-bg); }
+  .ag-card.good .box { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .ag-card.bad { border-color: var(--bad-bd); background: var(--bad-bg); }
+  .ag-card.bad .box { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .ag-card.miss { border-color: var(--warn-bd); background: var(--warn-bg); }
+  .ag-card.miss .box { border-color: var(--warn); color: var(--warn); }
+  .ag-why { grid-column: 1 / -1; font-size: 10.5px; line-height: 1.4; border-radius: 6px; padding: 4px 8px; margin-top: -2px; }
+  .ag-why.bad { background: var(--bad-bg); color: var(--bad-d); border: 1px solid var(--bad-bd); }
+  .ag-why.miss { background: var(--warn-bg); color: var(--warn-d); border: 1px solid var(--warn-bd); }
+
+  /* Шаг 2: макет слайда */
+  .kpi-row {
+    border: 1px solid var(--border); border-radius: var(--r);
+    background: #fff; padding: 9px 11px; margin-bottom: 8px;
+    transition: border-color .2s, background .2s;
+  }
+  .kpi-row.good { border-color: var(--ok-bd); background: var(--ok-bg); }
+  .kpi-row.bad { border-color: var(--bad-bd); background: var(--bad-bg); }
+  .kpi-top { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+  .kpi-name { font-size: 12.5px; font-weight: 800; }
+  .kpi-fact { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin-top: 2px; }
+  .kpi-val { display: inline-block; font-size: 10.5px; font-weight: 800; border-radius: 999px; padding: 1px 9px; margin-top: 4px; background: var(--gray); border: 1px solid var(--border); color: var(--muted); }
+  .tl { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+  .tl-btn {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 2px solid #fff; cursor: pointer; padding: 0;
+    box-shadow: 0 0 0 1px var(--border);
+    transition: all .18s ease;
+  }
+  .tl-btn:hover { transform: scale(1.12); }
+  .tl-g { background: #22c55e; } .tl-y { background: #facc15; } .tl-r { background: #ef4444; }
+  .tl-btn.on-g { box-shadow: 0 0 0 3px var(--ok-bd), 0 3px 10px rgba(34,197,94,.5); transform: scale(1.12); }
+  .tl-btn.on-y { box-shadow: 0 0 0 3px var(--warn-bd), 0 3px 10px rgba(250,204,21,.55); transform: scale(1.12); }
+  .tl-btn.on-r { box-shadow: 0 0 0 3px var(--bad-bd), 0 3px 10px rgba(239,68,68,.5); transform: scale(1.12); }
+  .tl-name { font-size: 10px; font-weight: 800; min-width: 52px; }
+  .tl-name.g { color: var(--ok-d); } .tl-name.y { color: var(--warn-d); } .tl-name.r { color: var(--bad-d); } .tl-name.none { color: var(--muted); }
+
+  .red-extra { margin-top: 9px; border-top: 1px dashed var(--border); padding-top: 9px; display: grid; gap: 7px; animation: rise .25s ease; }
+  .red-extra label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); display: block; margin-bottom: 3px; }
+  .red-extra select {
+    width: 100%; padding: 7px 9px;
+    border: 1px solid var(--border); border-radius: 7px;
+    font-family: inherit; font-size: 11.5px; line-height: 1.4;
+    background: #fff; color: var(--primary); cursor: pointer;
+  }
+  .red-extra select:focus { outline: 2px solid var(--accent-bd); border-color: var(--accent); }
+  .kpi-fb { display: none; margin-top: 7px; font-size: 11px; line-height: 1.45; border-radius: 7px; padding: 6px 9px; }
+  .kpi-fb.show { display: block; animation: rise .2s ease; }
+  .kpi-fb.bad { background: #fff; border: 1px solid var(--bad-bd); color: var(--bad-d); }
+  .kpi-fb.ok { background: #fff; border: 1px solid var(--ok-bd); color: var(--ok-d); }
+
+  /* Кнопки и обратная связь */
+  .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn {
+    padding: 8px 16px; border-radius: var(--r);
+    font-size: 12.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border); background: #fff; color: var(--primary);
+    font-family: inherit; transition: all .15s ease;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn:hover:not(:disabled) { background: var(--gray); border-color: var(--muted); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-d); border-color: var(--accent-d); }
+  .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .btn-ok:hover:not(:disabled) { background: var(--ok-d); border-color: var(--ok-d); }
+  .btn-ghost { color: var(--muted); }
+  .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  .fb-global { display: none; margin-top: 9px; border-radius: 8px; padding: 8px 11px; font-size: 12px; line-height: 1.5; }
+  .fb-global.show { display: block; animation: rise .2s ease; }
+  .fb-global.bad { background: var(--bad-bg); border: 1px solid var(--bad-bd); color: var(--bad-d); }
+  .fb-global.ok { background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok-d); }
+
+  /* Финальный мини-слайд */
+  .slide { border-radius: 12px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 6px 22px rgba(15,23,42,.14); animation: rise .35s ease; background: #fff; }
+  .slide-head {
+    background: linear-gradient(120deg, var(--navy), #1e293b 70%);
+    color: #fff; padding: 11px 15px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .slide-plate { font-size: 9.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); border-radius: 5px; padding: 3px 9px; }
+  .slide-title { font-size: 13.5px; font-weight: 800; letter-spacing: -.01em; }
+  .slide-body { padding: 11px 15px; }
+  .sl-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--gray); }
+  .sl-row:last-child { border-bottom: none; }
+  .sl-dot { width: 15px; height: 15px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+  .sl-dot.g { background: #22c55e; box-shadow: 0 0 0 3px var(--ok-bd); }
+  .sl-dot.y { background: #facc15; box-shadow: 0 0 0 3px var(--warn-bd); }
+  .sl-dot.r { background: #ef4444; box-shadow: 0 0 0 3px var(--bad-bd); }
+  .sl-main { flex: 1; min-width: 0; }
+  .sl-name { font-size: 12.5px; font-weight: 800; }
+  .sl-fact { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin-top: 1px; }
+  .sl-extra { margin-top: 5px; font-size: 11.5px; line-height: 1.45; border-left: 3px solid var(--bad); background: var(--bad-bg); border-radius: 0 6px 6px 0; padding: 5px 9px; }
+  .sl-extra b { color: var(--bad-d); }
+  .sl-val { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 10px; flex-shrink: 0; white-space: nowrap; }
+  .sl-val.g { color: var(--ok-d); background: var(--ok-bg); border: 1px solid var(--ok-bd); }
+  .sl-val.y { color: var(--warn-d); background: var(--warn-bg); border: 1px solid var(--warn-bd); }
+  .sl-val.r { color: var(--bad-d); background: var(--bad-bg); border: 1px solid var(--bad-bd); }
+  .slide-foot { border-top: 1px solid var(--border); background: var(--gray); padding: 8px 15px; font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .slide-foot b { color: var(--primary); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%) translateY(20px);
+    background: var(--primary); color: #fff; font-size: 11.5px; font-weight: 700;
+    border-radius: 999px; padding: 7px 16px; opacity: 0; pointer-events: none;
+    transition: all .3s ease; z-index: 60; box-shadow: 0 6px 18px rgba(15,23,42,.3);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 620px) {
+    body { padding: 10px 8px; }
+    .agenda { grid-template-columns: 1fr; }
+    .step .t { display: none; }
+    .step.cur { flex: 1; }
+    .step.cur .t { display: block; }
+    .kpi-top { flex-direction: column; }
+    .actions { flex-direction: column; align-items: stretch; }
+    .btn { justify-content: center; }
+    .sl-row { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="steps" id="steps"></div>
+  <div id="view"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const AGENDA = [
+    { id: 'a1', t: 'Статус прошлых поручений анализа со стороны руководства', ok: true },
+    { id: 'a2', t: 'Динамика экологических целей и показателей', ok: true },
+    { id: 'a3', t: 'Итоги аудитов и несоответствия', ok: true },
+    { id: 'a4', t: 'Жалобы заинтересованных сторон и новые законы', ok: true },
+    { id: 'a5', t: 'Достаточность ресурсов для работы СЭМ', ok: true },
+    { id: 'a6', t: 'Готовность к ЧС и итоги реагирования', ok: true },
+    { id: 'x1', t: 'Первичные протоколы всех замеров за год на 80 страницах', ok: false, why: 'Первичные протоколы это сырые данные. Директору нужны выводы, динамика и отклонения, а не 80 страниц сырых замеров.' },
+    { id: 'x2', t: 'Табель учета рабочего времени цехов', ok: false, why: 'Табель учета рабочего времени это кадровый документ: он не входит во входные данные анализа СЭМ.' }
+  ];
+
+  const KPI = [
+    { name: 'Выбросы ЛОС в окрасочном цехе', fact: 'Годовой план выполнен, скачков по месяцам не было.', val: '11,9 т при плане 12,0 т', correct: 'g' },
+    { name: 'Удельный расход воды', fact: 'Годовой план выполнен, но в июле был скачок из-за протечки на участке мойки.', val: '4,1 м3/т при плане 4,2 м3/т', correct: 'y' },
+    { name: 'Доля закрытых в срок несоответствий', fact: 'Закрыто 60% вместо плановых 95%.', val: '60% при плане 95%', correct: 'r' }
+  ];
+
+  const CAUSE_OPTS = [
+    { v: '', t: '– выберите точную причину –' },
+    { v: 'blame', t: 'Виноваты мастера: не следят за сроками закрытия.' },
+    { v: 'sys', t: 'Договоры закупок подписаны без согласования эколога, после перестановки линии не хватает контейнеров.' },
+    { v: 'plan', t: 'Несоответствий слишком много: планка 95% нереалистична.' }
+  ];
+  const RES_OPTS = [
+    { v: '', t: '– выберите запрос ресурсов –' },
+    { v: 'bonus', t: 'Выделить бюджет на премирование цехов.' },
+    { v: 'sys', t: 'Настроить согласование эколога в ЭДО и закупить 6 контейнеров, 120 тыс. руб.' },
+    { v: 'meet', t: 'Провести внеплановое совещание с мастерами.' }
+  ];
+
+  const TL = { g: ['Зеленый', 'g'], y: ['Желтый', 'y'], r: ['Красный', 'r'] };
+  const STEP_NAMES = ['Повестка директора', 'Слайд светофор KPI'];
+
+  const S = {
+    step: 1,
+    sel: {},
+    checked1: false,
+    ok1: false,
+    colors: [null, null, null],
+    cause: '',
+    res: '',
+    checked2: false,
+    order: []
+  };
+
+  const $ = id => document.getElementById(id);
+  const view = $('view');
+
+  function shuffle(a) {
+    const x = a.slice();
+    for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; }
+    return x;
+  }
+
+  function renderSteps() {
+    const w = $('steps');
+    w.innerHTML = '';
+    STEP_NAMES.forEach((n, i) => {
+      const k = i + 1;
+      const done = S.step > k;
+      const cur = S.step === k;
+      const el = document.createElement('div');
+      el.className = 'step' + (cur ? ' cur' : done ? ' done' : '');
+      el.innerHTML = '<span class="n">' + (done ? '✓' : k) + '</span><span class="t">' + n + '</span>';
+      w.appendChild(el);
+      if (i < 1) {
+        const ln = document.createElement('div');
+        ln.className = 'step-line' + (S.step > 1 ? ' done' : '');
+        w.appendChild(ln);
+      }
+    });
+  }
+
+  /* Шаг 1 */
+  function renderStep1() {
+    let html = '<div class="round"><p class="round-cap">Шаг 1. Повестка для директора</p>' +
+      '<p class="round-hint">Отметьте шесть обязательных входных тем анализа со стороны руководства. Лишнюю первичную документацию оставьте неотмеченной.</p>' +
+      '<div class="agenda">';
+    S.order.forEach(id => {
+      const a = AGENDA.find(x => x.id === id);
+      const sel = !!S.sel[id];
+      let cls = sel ? ' sel' : '';
+      let why = '';
+      if (S.checked1) {
+        if (sel && a.ok) cls = ' good';
+        else if (sel && !a.ok) { cls = ' bad'; why = '<div class="ag-why bad"><b>Лишнее.</b> ' + a.why + '</div>'; }
+        else if (!sel && a.ok) { cls = ' miss'; why = '<div class="ag-why miss"><b>Пропущено.</b> Обязательная входная тема по пункту 9.3.</div>'; }
+      }
+      html += '<button class="ag-card' + cls + '" onclick="toggleAg(\'' + id + '\')"><span class="box">' + (sel ? '✓' : '') + '</span><span>' + a.t + '</span></button>' + why;
+    });
+    html += '</div><div class="fb-global" id="g1"></div><div class="actions">' +
+      (S.ok1
+        ? '<button class="btn btn-primary" onclick="goStep(2)">Дальше, собрать слайд →</button>'
+        : '<button class="btn btn-primary" onclick="check1()">Подтвердить повестку</button>') +
+      '</div></div>';
+    view.innerHTML = html;
+  }
+
+  function toggleAg(id) {
+    if (S.ok1) return;
+    S.sel[id] = !S.sel[id];
+    S.checked1 = false;
+    renderStep1();
+    resizeIframe();
+  }
+
+  function check1() {
+    const selIds = Object.keys(S.sel).filter(k => S.sel[k]);
+    const goodIds = AGENDA.filter(a => a.ok).map(a => a.id);
+    S.checked1 = true;
+    S.ok1 = selIds.length === goodIds.length && goodIds.every(id => S.sel[id]);
+    renderStep1();
+    const g = $('g1');
+    if (S.ok1) {
+      g.className = 'fb-global ok show';
+      g.innerHTML = '<b>Повестка собрана.</b> Шесть обязательных тем на месте, сырые протоколы и табель остались за бортом совещания.';
+    } else {
+      const extra = selIds.filter(id => !AGENDA.find(a => a.id === id).ok).length;
+      const miss = goodIds.filter(id => !S.sel[id]).length;
+      g.className = 'fb-global bad show';
+      g.innerHTML = '<b>Повестка не сходится.</b> Лишних пунктов: ' + extra + ', пропущено обязательных: ' + miss + '. Разберите подсветку карточек и подтвердите снова.';
+    }
+    resizeIframe();
+  }
+
+  /* Шаг 2 */
+  function renderStep2() {
+    let html = '<div class="round"><p class="round-cap">Шаг 2. Слайд светофор KPI</p>' +
+      '<p class="round-hint">Назначьте цвет каждому показателю по принципу светофора. Для красного показателя выберите точную причину и запрос ресурсов.</p>';
+    KPI.forEach((k, i) => {
+      const c = S.colors[i];
+      let cls = '';
+      let fb = '';
+      if (S.checked2) {
+        const good = c === k.correct && (i !== 2 || (S.cause === 'sys' && S.res === 'sys'));
+        cls = good ? ' good' : ' bad';
+        fb = good
+          ? '<div class="kpi-fb ok show"><b>Верно.</b> ' + (i === 0 ? 'Год выполнен без отклонений: зеленый.' : i === 1 ? 'Год выполнен, но были месячные отклонения: желтый и раскрытая причина.' : 'Год не выполнен: красный, системная причина и ресурсы под решение.') + '</div>'
+          : '<div class="kpi-fb bad show"><b>Не сходится.</b> ' + kpiWhy(i) + '</div>';
+      }
+      html += '<div class="kpi-row' + cls + '"><div class="kpi-top"><div>' +
+        '<div class="kpi-name">' + k.name + '</div><div class="kpi-fact">' + k.fact + '</div>' +
+        '<span class="kpi-val">' + k.val + '</span></div>' +
+        '<div class="tl">' +
+        ['g', 'y', 'r'].map(cc => '<button class="tl-btn tl-' + cc + (c === cc ? ' on-' + cc : '') + '" title="' + TL[cc][0] + '" aria-label="' + TL[cc][0] + '" onclick="pickColor(' + i + ',\'' + cc + '\')"></button>').join('') +
+        '<span class="tl-name ' + (c || 'none') + '">' + (c ? TL[c][0] : 'не выбран') + '</span>' +
+        '</div></div>';
+      if (i === 2 && c === 'r') {
+        html += '<div class="red-extra">' +
+          '<div><label>Точная причина для слайда</label><select onchange="setCause(this.value)">' +
+          CAUSE_OPTS.map(o => '<option value="' + o.v + '"' + (S.cause === o.v ? ' selected' : '') + '>' + o.t + '</option>').join('') + '</select></div>' +
+          '<div><label>Запрос ресурсов</label><select onchange="setRes(this.value)">' +
+          RES_OPTS.map(o => '<option value="' + o.v + '"' + (S.res === o.v ? ' selected' : '') + '>' + o.t + '</option>').join('') + '</select></div>' +
+          '</div>';
+      }
+      html += fb + '</div>';
+    });
+    html += '<div class="fb-global" id="g2"></div><div class="actions"><button class="btn btn-ok" onclick="check2()">Собрать слайд для директора</button></div></div>';
+    view.innerHTML = html;
+  }
+
+  function kpiWhy(i) {
+    const c = S.colors[i];
+    if (!c) return 'Цвет показателя не назначен.';
+    if (c !== KPI[i].correct) {
+      if (i === 0) return 'Зеленый ставится, когда год выполнен без месячных отклонений. Здесь скачков не было.';
+      if (i === 1) return 'Желтый ставится, когда год выполнен, но были месячные отклонения. Скачок июля требует желтого и раскрытой причины.';
+      return 'Красный ставится, когда годовая цель не достигнута: 60% против 95%.';
+    }
+    if (S.cause !== 'sys') return 'Причина должна быть системной и точной, а не отпиской про виноватых или нереалистичный план.';
+    return 'Запрос ресурсов должен закрывать причину действием и суммой, а не премией или совещанием.';
+  }
+
+  function pickColor(i, c) {
+    S.colors[i] = c;
+    S.checked2 = false;
+    renderStep2();
+    resizeIframe();
+  }
+  function setCause(v) { S.cause = v; S.checked2 = false; }
+  function setRes(v) { S.res = v; S.checked2 = false; }
+
+  function check2() {
+    S.checked2 = true;
+    const ok = KPI.every((k, i) => S.colors[i] === k.correct) && S.cause === 'sys' && S.res === 'sys';
+    renderStep2();
+    const g = $('g2');
+    if (ok) {
+      goFinal();
+      return;
+    }
+    g.className = 'fb-global bad show';
+    g.innerHTML = '<b>Слайд пока не защитить.</b> Разберите подсветку строк: цвет по принципу светофора, для красного показателя точная причина и запрос ресурсов.';
+    resizeIframe();
+  }
+
+  /* Финал */
+  function goFinal() {
+    S.step = 3;
+    renderSteps();
+    const rows = KPI.map((k, i) => {
+      const c = S.colors[i];
+      let extra = '';
+      if (i === 2) {
+        extra = '<div class="sl-extra"><b>Причина:</b> договоры закупок подписаны без согласования эколога, после перестановки линии не хватает контейнеров.<br><b>Ресурсы:</b> настроить согласование эколога в ЭДО и закупить 6 контейнеров, 120 тыс. руб.</div>';
+      }
+      return '<div class="sl-row"><span class="sl-dot ' + c + '"></span><div class="sl-main"><div class="sl-name">' + k.name + '</div><div class="sl-fact">' + k.fact + '</div>' + extra + '</div><span class="sl-val ' + c + '">' + k.val + '</span></div>';
+    }).join('');
+    view.innerHTML = '<div class="round"><div class="slide">' +
+      '<div class="slide-head"><span class="slide-plate">Анализ со стороны руководства</span><span class="slide-title">Светофор KPI · завод «Стекло» · 2026</span></div>' +
+      '<div class="slide-body">' + rows + '</div>' +
+      '<div class="slide-foot"><span>Подготовлено: <b>Иванов И.И., инженер по ООС</b></span><span>Слайд готов к защите на совещании в следующей теме</span></div>' +
+      '</div><div class="actions">' +
+      '<button class="btn btn-primary" onclick="copySlide()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Копировать текст слайда</button>' +
+      '<button class="btn btn-ghost" onclick="restart()">Пройти заново</button>' +
+      '</div></div>';
+    window.scrollTo(0, 0);
+    resizeIframe();
+  }
+
+  function slideText() {
+    return [
+      'Анализ со стороны руководства · Светофор KPI · завод «Стекло» · 2026',
+      '',
+      'Выбросы ЛОС в окрасочном цехе: зеленый, 11,9 т при плане 12,0 т. Годовой план выполнен, скачков по месяцам не было.',
+      'Удельный расход воды: желтый, 4,1 м3/т при плане 4,2 м3/т. Год выполнен, но в июле скачок из-за протечки на участке мойки.',
+      'Доля закрытых в срок несоответствий: красный, 60% при плане 95%.',
+      'Причина: договоры закупок подписаны без согласования эколога, после перестановки линии не хватает контейнеров.',
+      'Ресурсы: настроить согласование эколога в ЭДО и закупить 6 контейнеров, 120 тыс. руб.',
+      '',
+      'Подготовлено: Иванов И.И., инженер по ООС'
+    ].join('\n');
+  }
+
+  function copySlide() {
+    const txt = slideText();
+    const done = () => toast('Текст слайда скопирован');
+    const fail = () => toast('Не удалось скопировать, выделите текст вручную');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done).catch(() => legacyCopy(txt) ? done() : fail());
+    } else {
+      legacyCopy(txt) ? done() : fail();
+    }
+  }
+
+  function legacyCopy(txt) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function goStep(k) {
+    S.step = k;
+    renderSteps();
+    if (k === 1) renderStep1();
+    if (k === 2) renderStep2();
+    window.scrollTo(0, 0);
+    resizeIframe();
+  }
+
+  function restart() {
+    S.step = 1;
+    S.sel = {};
+    S.checked1 = false;
+    S.ok1 = false;
+    S.colors = [null, null, null];
+    S.cause = '';
+    S.res = '';
+    S.checked2 = false;
+    S.order = shuffle(AGENDA.map(a => a.id));
+    renderSteps();
+    renderStep1();
+    window.scrollTo(0, 0);
+    resizeIframe();
+  }
+
+  function resizeIframe() {
+    if (window.parentIFrame && typeof window.parentIFrame.size === 'function') window.parentIFrame.size();
+  }
+
+  window.addEventListener('load', () => {
+    S.order = shuffle(AGENDA.map(a => a.id));
+    renderSteps();
+    renderStep1();
+    resizeIframe();
+    setTimeout(resizeIframe, 250);
+  });
+
+  if ('ResizeObserver' in window) {
+    let t;
+    new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(document.querySelector('.container'));
+  }
+</script>
+
+</body>
+</html>
