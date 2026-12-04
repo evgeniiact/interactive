@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<title>Симулятор совещания у генерального директора</title>
+<style>
+  :root {
+    --primary: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #ffffff;
+    --gray: #f8fafc;
+    --accent: #2563eb;
+    --accent-d: #1d4ed8;
+    --accent-bg: #eff6ff;
+    --accent-bd: #bfdbfe;
+    --ok: #16a34a;
+    --ok-d: #166534;
+    --ok-bg: #f0fdf4;
+    --ok-bd: #bbf7d0;
+    --warn: #d97706;
+    --warn-d: #b45309;
+    --warn-bg: #fffbeb;
+    --warn-bd: #fde68a;
+    --bad: #dc2626;
+    --bad-d: #991b1b;
+    --bad-bg: #fef2f2;
+    --bad-bd: #fecaca;
+    --r: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { overflow: hidden; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--primary);
+    background: var(--bg);
+    padding: 12px;
+  }
+
+  .container { width: 100%; max-width: 720px; margin: 0 auto; }
+
+  /* Индикатор шагов */
+  .steps { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+  .step {
+    flex: 1; display: flex; align-items: center; gap: 7px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: #fff; padding: 5px 10px 5px 5px;
+    font-size: 10.5px; font-weight: 700; color: var(--muted);
+    transition: all .25s ease; min-width: 0;
+  }
+  .step .n {
+    width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+    background: var(--gray); border: 1px solid var(--border); color: var(--muted);
+    font-size: 10px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .25s ease;
+  }
+  .step .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step.cur { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-d); animation: stepPulse 1.8s ease infinite; }
+  .step.cur .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step.done { border-color: var(--ok-bd); background: var(--ok-bg); color: var(--ok-d); animation: none; }
+  .step.done .n { background: var(--ok); border-color: var(--ok); color: #fff; }
+  @keyframes stepPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(37,99,235,.35); }
+    60% { box-shadow: 0 0 0 7px rgba(37,99,235,0); }
+  }
+  .step-line { width: 14px; height: 2px; background: var(--border); flex-shrink: 0; border-radius: 1px; }
+  .step-line.done { background: var(--ok); }
+
+  .round { animation: rise .3s ease; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .round-cap { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-d); margin: 0 0 8px; }
+
+  /* Раунд 1 */
+  .fact {
+    border: 1px solid var(--border); border-radius: var(--r);
+    background: #fff; padding: 9px 11px; margin-bottom: 8px;
+    transition: border-color .2s, background .2s;
+  }
+  .fact.good { border-color: var(--ok-bd); background: var(--ok-bg); }
+  .fact.bad { border-color: var(--bad-bd); background: var(--bad-bg); }
+  .fact-t { font-size: 12.5px; line-height: 1.45; margin: 0 0 7px; }
+  .fact-t b { color: var(--accent-d); }
+  .crits { display: flex; gap: 6px; flex-wrap: wrap; }
+  .crit {
+    padding: 5px 12px; border: 1px solid var(--border); border-radius: 999px;
+    background: #fff; cursor: pointer; font-family: inherit;
+    font-size: 11px; font-weight: 700; color: var(--muted);
+    transition: all .15s ease;
+  }
+  .crit:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-d); transform: translateY(-1px); }
+  .crit.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .crit:disabled { cursor: default; }
+  .fact-fb { display: none; margin-top: 7px; font-size: 11.5px; line-height: 1.45; border-radius: 7px; padding: 6px 9px; }
+  .fact-fb.show { display: block; animation: rise .2s ease; }
+  .fact-fb.ok { background: #fff; border: 1px solid var(--ok-bd); color: var(--ok-d); }
+  .fact-fb.bad { background: #fff; border: 1px solid var(--bad-bd); color: var(--bad-d); }
+
+  /* Раунд 2 */
+  .solved-line {
+    display: flex; gap: 8px; align-items: flex-start;
+    border: 1px solid var(--ok-bd); background: var(--ok-bg);
+    border-radius: 8px; padding: 7px 10px; margin-bottom: 6px;
+    font-size: 11.5px; line-height: 1.45; color: var(--ok-d);
+    animation: rise .25s ease;
+  }
+  .solved-line .ck {
+    width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; margin-top: 1px;
+    background: var(--ok); color: #fff; font-size: 10px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sit {
+    border: 1px solid var(--border); border-radius: var(--r);
+    background: #fff; padding: 10px 12px; margin-bottom: 8px;
+    animation: rise .3s ease;
+  }
+  .sit-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; border-radius: 999px; padding: 2px 9px; margin-bottom: 6px; }
+  .tag-g { color: var(--ok-d); background: var(--ok-bg); border: 1px solid var(--ok-bd); }
+  .tag-y { color: var(--warn-d); background: var(--warn-bg); border: 1px solid var(--warn-bd); }
+  .tag-r { color: var(--bad-d); background: var(--bad-bg); border: 1px solid var(--bad-bd); }
+  .sit-t { font-size: 12.5px; font-weight: 700; margin: 0 0 3px; }
+  .sit-d { font-size: 11.5px; color: var(--muted); margin: 0 0 8px; line-height: 1.45; }
+  .opts { display: flex; flex-direction: column; gap: 6px; }
+  .opt {
+    display: flex; gap: 8px; align-items: flex-start; text-align: left;
+    border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    padding: 8px 10px; cursor: pointer; font-family: inherit;
+    font-size: 12px; line-height: 1.45; color: var(--primary);
+    transition: all .15s ease;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-bg); transform: translateY(-1px); }
+  .opt:disabled { cursor: default; }
+  .opt .k { width: 18px; height: 18px; border-radius: 6px; flex-shrink: 0; margin-top: 1px; border: 1px solid var(--border); background: var(--gray); color: var(--muted); font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .opt.good { border-color: var(--ok-bd); background: var(--ok-bg); color: var(--ok-d); }
+  .opt.good .k { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .opt.bad { border-color: var(--bad-bd); background: var(--bad-bg); color: var(--bad-d); opacity: .85; }
+  .opt.bad .k { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .sit-fb { display: none; margin-top: 8px; border-radius: 8px; padding: 7px 10px; font-size: 11.5px; line-height: 1.45; }
+  .sit-fb.show { display: block; animation: rise .2s ease; }
+  .sit-fb.bad { background: var(--bad-bg); border: 1px solid var(--bad-bd); color: var(--bad-d); }
+
+  /* Раунд 3 */
+  .score-row {
+    border: 1px solid var(--border); border-radius: var(--r);
+    background: #fff; padding: 8px 11px; margin-bottom: 7px;
+    display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center;
+  }
+  .score-name { font-size: 12px; font-weight: 800; }
+  .score-fact { font-size: 11px; color: var(--muted); line-height: 1.4; margin-top: 2px; }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .st-btn {
+    width: 26px; height: 26px; border-radius: 8px;
+    border: 1px solid var(--border); background: #fff; cursor: pointer;
+    font-family: inherit; font-size: 14px; font-weight: 800; color: var(--accent-d);
+    display: flex; align-items: center; justify-content: center;
+    transition: all .12s ease;
+  }
+  .st-btn:hover:not(:disabled) { background: var(--accent-bg); border-color: var(--accent); }
+  .st-btn:active:not(:disabled) { transform: scale(.9); }
+  .st-btn:disabled { opacity: .35; cursor: default; }
+  .st-val { min-width: 34px; text-align: center; font-size: 13px; font-weight: 800; color: var(--primary); }
+  .st-val small { font-size: 9.5px; color: var(--muted); font-weight: 600; }
+
+  .gauge { border: 1px solid var(--border); border-radius: var(--r); background: var(--gray); padding: 10px 12px; margin-top: 4px; }
+  .gauge-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; flex-wrap: wrap; }
+  .gauge-pct { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .gauge-pct.ok { color: var(--ok-d); }
+  .gauge-pct.no { color: var(--warn-d); }
+  .verdict { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 3px 11px; }
+  .verdict.ok { color: var(--ok-d); background: var(--ok-bg); border: 1px solid var(--ok-bd); }
+  .verdict.no { color: var(--warn-d); background: var(--warn-bg); border: 1px solid var(--warn-bd); }
+  .gauge-bar { position: relative; height: 10px; border-radius: 6px; background: #e2e8f0; overflow: visible; }
+  .gauge-fill { height: 100%; border-radius: 6px; width: 0%; transition: width .45s cubic-bezier(.4,0,.2,1), background .3s; }
+  .gauge-fill.ok { background: linear-gradient(90deg, #4ade80, var(--ok)); }
+  .gauge-fill.no { background: linear-gradient(90deg, #fcd34d, var(--warn)); }
+  .gauge-thr { position: absolute; left: 80%; top: -4px; bottom: -4px; width: 2px; background: var(--primary); border-radius: 1px; }
+  .gauge-thr::after { content: '80%'; position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 800; color: var(--muted); }
+  .gauge-note { font-size: 10.5px; color: var(--muted); margin-top: 9px; }
+
+  /* Кнопки */
+  .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn {
+    padding: 8px 16px; border-radius: var(--r);
+    font-size: 12.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border); background: #fff; color: var(--primary);
+    font-family: inherit; transition: all .15s ease;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn:hover:not(:disabled) { background: var(--gray); border-color: var(--muted); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-d); border-color: var(--accent-d); }
+  .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+  .btn-ok:hover:not(:disabled) { background: var(--ok-d); border-color: var(--ok-d); }
+  .btn-ghost { color: var(--muted); }
+  .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  .fb-global { display: none; margin-top: 8px; border-radius: 8px; padding: 8px 11px; font-size: 12px; line-height: 1.5; }
+  .fb-global.show { display: block; animation: rise .2s ease; }
+  .fb-global.bad { background: var(--bad-bg); border: 1px solid var(--bad-bd); color: var(--bad-d); }
+  .fb-global.ok { background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok-d); }
+
+  /* Протокол */
+  .proto { border: 1px solid var(--ok-bd); border-radius: 12px; background: #fff; overflow: hidden; animation: rise .35s ease; }
+  .proto-head { background: linear-gradient(120deg, var(--ok-bg), #fff 75%); border-bottom: 1px solid var(--ok-bd); padding: 11px 14px; }
+  .proto-head h3 { margin: 0 0 3px; font-size: 13.5px; color: var(--ok-d); }
+  .proto-head p { margin: 0; font-size: 10.5px; color: var(--muted); }
+  .proto-body { padding: 12px 14px; }
+  .proto-sec { margin-bottom: 11px; }
+  .proto-sec:last-child { margin-bottom: 0; }
+  .proto-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 5px; }
+  .proto-row { display: flex; gap: 8px; font-size: 12px; line-height: 1.5; margin-bottom: 4px; }
+  .proto-row:last-child { margin-bottom: 0; }
+  .proto-row .pk { flex-shrink: 0; font-weight: 800; color: var(--ok-d); min-width: 108px; }
+  .proto-verdict { display: inline-flex; align-items: center; gap: 7px; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .proto-verdict.ok { background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok-d); }
+  .proto-verdict.no { background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn-d); }
+  .proto-sign { border-top: 1px dashed var(--border); margin-top: 11px; padding-top: 9px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .proto-sign b { color: var(--primary); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%) translateY(20px);
+    background: var(--primary); color: #fff; font-size: 11.5px; font-weight: 700;
+    border-radius: 999px; padding: 7px 16px; opacity: 0; pointer-events: none;
+    transition: all .3s ease; z-index: 60; box-shadow: 0 6px 18px rgba(15,23,42,.3);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 620px) {
+    body { padding: 10px 8px; }
+    .step .t { display: none; }
+    .step { flex: 0 0 auto; padding: 5px; }
+    .step.cur { flex: 1; }
+    .step.cur .t { display: block; }
+    .score-row { grid-template-columns: 1fr; }
+    .stepper { justify-content: flex-start; }
+    .actions { flex-direction: column; align-items: stretch; }
+    .btn { justify-content: center; }
+    .proto-row { flex-direction: column; gap: 2px; }
+    .proto-row .pk { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="steps" id="steps"></div>
+  <div id="view"></div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const CRIT = {
+    suit: { label: 'Пригодность', q: 'подходит ли система реальным процессам и контексту завода' },
+    adeq: { label: 'Адекватность', q: 'все ли требования учтены и достаточна ли система' },
+    eff:  { label: 'Результативность', q: 'достигнуты ли запланированные результаты' }
+  };
+
+  const R1 = [
+    { t: 'Инструкции адаптированы под реальные цеха: маршруты и тара соответствуют новой расстановке линии.', correct: 'suit',
+      ok: 'Пригодность: система подходит реальным процессам завода, а не существует отдельно от них.' },
+    { t: 'Учтены все пункты ГОСТ и новые законы: реестр обязательств обновлен, пропусков нет.', correct: 'adeq',
+      ok: 'Адекватность: покрытие требований полное, система достаточна и ничего не упущено.' },
+    { t: 'Цели достигнуты, штрафов нет: показатели в нормативе, годовой план выполнен.', correct: 'eff',
+      ok: 'Результативность: запланированные результаты достигнуты, система работает на результат.' }
+  ];
+
+  const R2 = [
+    { tag: 'g', tagText: 'зеленый индикатор',
+      t: 'Цель по ЛОС выполнена', d: 'Выбросы 11,9 т при цели 12,0 т, четыре года устойчивого снижения.',
+      opts: [
+        { t: 'Ужесточить планку на 2027 год: цель 11,5 т, ресурсы на плановое ТО фильтров.', ok: true },
+        { t: 'Оставить цель 12,0 т: результат и так хороший, напрягаться не нужно.', ok: false, why: 'Зеленый статус обязывает улучшать систему: сохранение старой планки останавливает развитие.' },
+        { t: 'Снять цель altogether: показатель стабилен, контроль больше не нужен.', ok: false, why: 'Снятие цели убирает контроль значимого аспекта: аудитор увидит регресс системы.' }
+      ],
+      short: 'ЛОС: планка ужесточена до 11,5 т на 2027 год.' },
+    { tag: 'y', tagText: 'снижение планки',
+      t: 'Цель по воде на 2027 год снижена', d: 'Планка 4,3 вместо 4,1 м3/т: запуск второй печи добавляет нагрузку в первые месяцы.',
+      opts: [
+        { t: 'Добавить графу «Пояснение»: почему планка снижена и чем это компенсируется.', ok: true },
+        { t: 'Добавить только графу «Ресурсы»: денег достаточно, пояснение не нужно.', ok: false, why: 'Ресурсы показывают исполнимость, но снижение планки без пояснения выглядит непрозрачно для директора и аудитора.' },
+        { t: 'Ничего не добавлять: снижение цели это рабочий момент.', ok: false, why: 'Снижение достигнутой планки требует обоснования, иначе решение нельзя защитить на совещании.' }
+      ],
+      short: 'Вода: на слайд добавлена графа «Пояснение» к снижению планки.' },
+    { tag: 'r', tagText: 'красный индикатор',
+      t: 'Три сбоя в закупках без согласования с экологом', d: 'Договоры подписаны в обход маршрута: несоответствия повторяются.',
+      opts: [
+        { t: 'Добавить согласование эколога в ЭДО и внести поручение в План действий с ответственным и сроком.', ok: true },
+        { t: 'Объявить выговор начальнику закупок и закрыть вопрос.', ok: false, why: 'Наказание человека не меняет маршрут: сбой повторится при новом исполнителе.' },
+        { t: 'Попросить закупки быть внимательнее в следующих договорах.', ok: false, why: 'Просьба без изменения маршрута и без записи в плане не создает системного барьера.' }
+      ],
+      short: 'Закупки: согласование эколога в ЭДО, поручение в Плане действий.' }
+  ];
+
+  const R3 = [
+    { name: 'Своевременность', fact: 'Согласование в ЭДО запущено 1 марта 2026 года, точно в срок по поручению.' },
+    { name: 'Отсутствие вреда', fact: 'Новых сбоев и задержек закупок после запуска не зафиксировано.' },
+    { name: 'Реальное улучшение', fact: 'За второй и третий кварталы ноль договоров без согласования эколога.' },
+    { name: 'Полнота', fact: 'Процедура и инструкции обновлены, но два удаленных склада работают по старому маршруту до четвертого квартала.' }
+  ];
+
+  const STEP_NAMES = ['Оценка системы', 'Решения директора', 'Эффективность улучшения'];
+
+  const S = {
+    round: 1,
+    r1: [null, null, null],
+    r1checked: false,
+    r1ok: false,
+    r2idx: 0,
+    r2wrong: {},
+    scores: [0, 0, 0, 0],
+    recorded: false
+  };
+
+  const $ = id => document.getElementById(id);
+  const view = $('view');
+
+  function pct() {
+    const sum = S.scores.reduce((a, b) => a + b, 0);
+    return Math.round(sum / 20 * 100);
+  }
+
+  function renderSteps() {
+    const w = $('steps');
+    w.innerHTML = '';
+    STEP_NAMES.forEach((n, i) => {
+      const k = i + 1;
+      const done = S.round > k || S.recorded;
+      const cur = S.round === k && !S.recorded;
+      const el = document.createElement('div');
+      el.className = 'step' + (cur ? ' cur' : done ? ' done' : '');
+      el.innerHTML = '<span class="n">' + (done ? '✓' : k) + '</span><span class="t">' + n + '</span>';
+      w.appendChild(el);
+      if (i < 2) {
+        const ln = document.createElement('div');
+        ln.className = 'step-line' + (S.round > k || S.recorded ? ' done' : '');
+        w.appendChild(ln);
+      }
+    });
+  }
+
+  /* Раунд 1 */
+  function renderR1() {
+    let html = '<div class="round"><p class="round-cap">Раунд 1. Оценка системы по трем критериям</p>';
+    R1.forEach((f, i) => {
+      const sel = S.r1[i];
+      let cls = '';
+      let fb = '';
+      if (S.r1checked && sel) {
+        const good = sel === f.correct;
+        cls = good ? ' good' : ' bad';
+        fb = good
+          ? '<div class="fact-fb ok show"><b>Верно.</b> ' + f.ok + '</div>'
+          : '<div class="fact-fb bad show"><b>Не тот критерий.</b> «' + CRIT[sel].label + '» отвечает на вопрос: ' + CRIT[sel].q + '. Сравните с фактом.</div>';
+      }
+      html += '<div class="fact' + cls + '"><p class="fact-t"><b>Факт ' + (i + 1) + '.</b> ' + f.t + '</p><div class="crits">' +
+        Object.keys(CRIT).map(k =>
+          '<button class="crit' + (sel === k ? ' sel' : '') + '" ' + (S.r1ok ? 'disabled' : '') + ' onclick="pickCrit(' + i + ',\'' + k + '\')">' + CRIT[k].label + '</button>'
+        ).join('') + '</div>' + fb + '</div>';
+    });
+    html += '<div class="fb-global" id="g1"></div><div class="actions">' +
+      (S.r1ok
+        ? '<button class="btn btn-primary" onclick="goRound(2)">Дальше, к решениям директора →</button>'
+        : '<button class="btn btn-primary" onclick="checkR1()">Подтвердить оценку</button>') +
+      '</div></div>';
+    view.innerHTML = html;
+  }
+
+  function pickCrit(i, k) {
+    if (S.r1ok) return;
+    S.r1[i] = k;
+    S.r1checked = false;
+    renderR1();
+    resizeIframe();
+  }
+
+  function checkR1() {
+    if (S.r1.some(x => !x)) {
+      const g = $('g1');
+      g.className = 'fb-global bad show';
+      g.innerHTML = '<b>Не все факты оценены.</b> Выберите критерий для каждого из трех фактов.';
+      resizeIframe();
+      return;
+    }
+    S.r1checked = true;
+    S.r1ok = R1.every((f, i) => S.r1[i] === f.correct);
+    renderR1();
+    if (S.r1ok) {
+      const g = $('g1');
+      g.className = 'fb-global ok show';
+      g.innerHTML = '<b>Оценка сформулирована.</b> Система пригодна, адекватна и результативна: можно переходить к решениям на новый год.';
+    }
+    resizeIframe();
+  }
+
+  /* Раунд 2 */
+  function renderR2() {
+    let html = '<div class="round"><p class="round-cap">Раунд 2. Решения директора</p>';
+    for (let i = 0; i < S.r2idx; i++) {
+      html += '<div class="solved-line"><span class="ck">✓</span><span><b>' + R2[i].t + '.</b> ' + R2[i].short + '</span></div>';
+    }
+    if (S.r2idx < R2.length) {
+      const s = R2[S.r2idx];
+      html += '<div class="sit"><span class="sit-tag tag-' + s.tag + '">' + s.tagText + '</span>' +
+        '<p class="sit-t">' + s.t + '</p><p class="sit-d">' + s.d + '</p><div class="opts">' +
+        s.opts.map((o, oi) => {
+          const wrong = S.r2wrong[S.r2idx + '_' + oi];
+          return '<button class="opt' + (wrong ? ' bad' : '') + '" ' + (wrong ? 'disabled' : '') + ' onclick="pickOpt(' + oi + ', this)"><span class="k">' + 'АБВ'[oi] + '</span><span>' + o.t + '</span></button>';
+        }).join('') + '</div><div class="sit-fb" id="sfb"></div></div>';
+    } else {
+      html += '<div class="fb-global ok show"><b>Все три решения приняты.</b> Переходим к оценке внедренного улучшения.</div>' +
+        '<div class="actions"><button class="btn btn-primary" onclick="goRound(3)">Дальше, к оценке улучшения →</button></div>';
+    }
+    html += '</div>';
+    view.innerHTML = html;
+  }
+
+  function pickOpt(oi, btn) {
+    const s = R2[S.r2idx];
+    const o = s.opts[oi];
+    if (o.ok) {
+      S.r2idx++;
+      renderR2();
+      resizeIframe();
+      return;
+    }
+    S.r2wrong[S.r2idx + '_' + oi] = true;
+    btn.classList.add('bad');
+    btn.disabled = true;
+    const fb = $('sfb');
+    fb.className = 'sit-fb bad show';
+    fb.innerHTML = '<b>Не решает проблему на уровне системы.</b> ' + o.why;
+    resizeIframe();
+  }
+
+  /* Раунд 3 */
+  function renderR3() {
+    const p = pct();
+    const ok = p > 80;
+    let html = '<div class="round"><p class="round-cap">Раунд 3. Оценка эффективности улучшения</p>' +
+      '<p class="sit-d" style="margin-bottom:8px">Внедрено согласование закупок с экологом в ЭДО. Выставьте баллы от 0 до 5 по каждому критерию, опираясь на факты внедрения.</p>';
+    R3.forEach((c, i) => {
+      html += '<div class="score-row"><div><div class="score-name">' + c.name + '</div><div class="score-fact">' + c.fact + '</div></div>' +
+        '<div class="stepper">' +
+        '<button class="st-btn" onclick="bump(' + i + ',-1)" ' + (S.scores[i] === 0 ? 'disabled' : '') + ' aria-label="Уменьшить балл">−</button>' +
+        '<span class="st-val" id="sv' + i + '">' + S.scores[i] + '<small>/5</small></span>' +
+        '<button class="st-btn" onclick="bump(' + i + ',1)" ' + (S.scores[i] === 5 ? 'disabled' : '') + ' aria-label="Увеличить балл">+</button>' +
+        '</div></div>';
+    });
+    html += '<div class="gauge"><div class="gauge-top">' +
+      '<span class="gauge-pct ' + (ok ? 'ok' : 'no') + '" id="gpct">' + p + '%</span>' +
+      '<span class="verdict ' + (ok ? 'ok' : 'no') + '" id="gverdict">' + (ok ? 'Улучшение признано эффективным' : 'Требуется доработка') + '</span>' +
+      '</div><div class="gauge-bar"><div class="gauge-fill ' + (ok ? 'ok' : 'no') + '" id="gfill" style="width:' + p + '%"></div><div class="gauge-thr"></div></div>' +
+      '<div class="gauge-note">Порог признания эффективности: выше 80 процентов. Максимум 20 баллов по четырем критериям.</div></div>' +
+      '<div class="actions"><button class="btn btn-ok" onclick="record()">Зафиксировать в протоколе</button></div></div>';
+    view.innerHTML = html;
+  }
+
+  function bump(i, d) {
+    S.scores[i] = Math.max(0, Math.min(5, S.scores[i] + d));
+    const p = pct();
+    const ok = p > 80;
+    $('sv' + i).innerHTML = S.scores[i] + '<small>/5</small>';
+    const row = $('sv' + i).closest('.score-row');
+    row.querySelectorAll('.st-btn')[0].disabled = S.scores[i] === 0;
+    row.querySelectorAll('.st-btn')[1].disabled = S.scores[i] === 5;
+    $('gpct').textContent = p + '%';
+    $('gpct').className = 'gauge-pct ' + (ok ? 'ok' : 'no');
+    $('gverdict').textContent = ok ? 'Улучшение признано эффективным' : 'Требуется доработка';
+    $('gverdict').className = 'verdict ' + (ok ? 'ok' : 'no');
+    $('gfill').style.width = p + '%';
+    $('gfill').className = 'gauge-fill ' + (ok ? 'ok' : 'no');
+  }
+
+  function record() {
+    S.recorded = true;
+    renderSteps();
+    renderFinal();
+    resizeIframe();
+  }
+
+  /* Финал */
+  function renderFinal() {
+    const p = pct();
+    const ok = p > 80;
+    const follow = ok
+      ? 'Признать улучшение эффективным и распространить practice согласования в ЭДО на удаленные склады в четвертом квартале.'
+      : 'Вернуть улучшение на доработку: завершить раскатку на удаленные склады и повторно оценить эффективность в четвертом квартале.';
+    view.innerHTML = '<div class="round"><div class="proto">' +
+      '<div class="proto-head"><h3>Выписка из протокола анализа со стороны руководства завода «Стекло»</h3>' +
+      '<p>Годовое совещание, 15 декабря 2026 года · подготовлено: Иванов И.И., инженер по ООС</p></div>' +
+      '<div class="proto-body">' +
+      '<div class="proto-sec"><div class="proto-label">1. Оценка системы</div>' +
+      '<div class="proto-row"><span class="pk">Пригодность</span><span>подтверждена: инструкции соответствуют реальным цехам и расстановке линии.</span></div>' +
+      '<div class="proto-row"><span class="pk">Адекватность</span><span>подтверждена: учтены все пункты ГОСТ и новые законы, реестр обязательств актуален.</span></div>' +
+      '<div class="proto-row"><span class="pk">Результативность</span><span>подтверждена: цели достигнуты, штрафов нет, показатели в нормативе.</span></div></div>' +
+      '<div class="proto-sec"><div class="proto-label">2. Решения на 2027 год</div>' +
+      R2.map(s => '<div class="proto-row"><span class="pk">' + s.t.split(' ')[0] + '</span><span>' + s.short + '</span></div>').join('') +
+      '</div>' +
+      '<div class="proto-sec"><div class="proto-label">3. Эффективность улучшения</div>' +
+      '<div class="proto-verdict ' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓' : '!') + ' ' + p + '% · ' + (ok ? 'Улучшение признано эффективным' : 'Требуется доработка') + '</div>' +
+      '<div class="proto-row"><span class="pk">Баллы</span><span>' + R3.map((c, i) => c.name + ': ' + S.scores[i] + '/5').join('; ') + '.</span></div>' +
+      '<div class="proto-row"><span class="pk">Поручение</span><span>' + follow + '</span></div></div>' +
+      '<div class="proto-sign"><span>Генеральный директор: <b>Смирнов К.Н.</b></span><span>Инженер по ООС: <b>Иванов И.И.</b></span></div>' +
+      '</div></div>' +
+      '<div class="actions">' +
+      '<button class="btn btn-primary" onclick="copyProto()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Копировать выписку</button>' +
+      '<button class="btn btn-ghost" onclick="restart()">Пройти заново</button>' +
+      '</div></div>';
+  }
+
+  function protoText() {
+    const p = pct();
+    const ok = p > 80;
+    return [
+      'Выписка из протокола анализа со стороны руководства завода «Стекло»',
+      'Годовое совещание, 15 декабря 2026 года',
+      '',
+      '1. Оценка системы',
+      'Пригодность: подтверждена, инструкции соответствуют реальным цехам.',
+      'Адекватность: подтверждена, учтены все пункты ГОСТ и новые законы.',
+      'Результативность: подтверждена, цели достигнуты, штрафов нет.',
+      '',
+      '2. Решения на 2027 год',
+      R2.map(s => s.short).join('\n'),
+      '',
+      '3. Эффективность улучшения: ' + p + '%, ' + (ok ? 'улучшение признано эффективным' : 'требуется доработка') + '.',
+      'Баллы: ' + R3.map((c, i) => c.name + ' ' + S.scores[i] + '/5').join(', ') + '.',
+      '',
+      'Подготовлено: Иванов И.И., инженер по ООС'
+    ].join('\n');
+  }
+
+  function copyProto() {
+    const txt = protoText();
+    const done = () => toast('Выписка скопирована');
+    const fail = () => toast('Не удалось скопировать, выделите текст вручную');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done).catch(() => legacyCopy(txt) ? done() : fail());
+    } else {
+      legacyCopy(txt) ? done() : fail();
+    }
+  }
+
+  function legacyCopy(txt) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function goRound(k) {
+    S.round = k;
+    renderSteps();
+    if (k === 1) renderR1();
+    if (k === 2) renderR2();
+    if (k === 3) renderR3();
+    window.scrollTo(0, 0);
+    resizeIframe();
+  }
+
+  function restart() {
+    S.round = 1;
+    S.r1 = [null, null, null];
+    S.r1checked = false;
+    S.r1ok = false;
+    S.r2idx = 0;
+    S.r2wrong = {};
+    S.scores = [0, 0, 0, 0];
+    S.recorded = false;
+    renderSteps();
+    renderR1();
+    window.scrollTo(0, 0);
+    resizeIframe();
+  }
+
+  function resizeIframe() {
+    if (window.parentIFrame && typeof window.parentIFrame.size === 'function') window.parentIFrame.size();
+  }
+
+  window.addEventListener('load', () => {
+    renderSteps();
+    renderR1();
+    resizeIframe();
+    setTimeout(resizeIframe, 250);
+  });
+
+  if ('ResizeObserver' in window) {
+    let t;
+    new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(document.querySelector('.container'));
+  }
+</script>
+
+</body>
+</html>
