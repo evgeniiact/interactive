@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<title>Цикл PDCA замкнут: система собрана</title>
+<style>
+  :root {
+    --primary: #1e293b; --muted: #64748b; --border: #e2e8f0; --bg: #ffffff; --gray: #f8fafc;
+    --ok: #16a34a; --ok-d: #166534; --ok-bg: #f0fdf4; --ok-bd: #bbf7d0;
+    --r: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { overflow: hidden; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.5; color: var(--primary); background: var(--bg); padding: 16px 12px; }
+  .container { width: 100%; max-width: 860px; margin: 0 auto; }
+
+  .wheel-wrap { display: flex; justify-content: center; margin-bottom: 8px; }
+  svg.wheel { width: 300px; max-width: 86vw; height: auto; display: block; }
+  .seg { stroke: #fff; stroke-width: 3; fill: #86efac; cursor: pointer; transition: filter .25s ease; }
+  .seg:hover, .seg.active { filter: brightness(1.05) drop-shadow(0 5px 12px rgba(22,101,52,.4)); }
+  .seg-label { font-size: 12.5px; font-weight: 800; fill: var(--ok-d); pointer-events: none; }
+  .center-t { font-size: 20px; font-weight: 800; fill: var(--ok-d); pointer-events: none; }
+  .center-s { font-size: 9.5px; font-weight: 700; fill: var(--ok-d); letter-spacing: .05em; pointer-events: none; }
+
+  .stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stage {
+    border: 1px solid var(--ok-bd); border-radius: var(--r); background: #fff;
+    padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 7px;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .stage.active { transform: translateY(-2px); border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok-bd), 0 6px 16px rgba(22,163,74,.2); }
+  .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .stage-name { font-size: 12px; font-weight: 800; color: var(--ok-d); }
+  .stage-state { font-size: 9px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--ok-d); background: var(--ok-bg); border: 1px solid var(--ok); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { font-size: 10px; font-weight: 600; border-radius: 999px; padding: 2px 8px; line-height: 1.4; color: var(--ok-d); background: var(--ok-bg); border: 1px solid var(--ok-bd); }
+  .chip::before { content: '✓ '; font-weight: 800; }
+
+  .chain { display: flex; flex-direction: column; gap: 3px; }
+  .chain-item { font-size: 10.5px; font-weight: 700; line-height: 1.35; border-radius: 7px; padding: 5px 8px; text-align: center; border: 1px solid var(--ok-bd); background: var(--ok-bg); color: var(--ok-d); }
+  .chain-item::before { content: '✓ '; font-weight: 800; }
+  .chain-arrow { text-align: center; font-size: 10px; color: var(--ok); line-height: 1; }
+
+  .final-plate {
+    display: flex; align-items: center; gap: 11px;
+    margin-top: 12px;
+    border: 2px solid var(--ok);
+    background: linear-gradient(120deg, var(--ok-bg), #fff 70%);
+    border-radius: var(--r);
+    padding: 12px 14px;
+    box-shadow: 0 4px 16px rgba(22,163,74,.18);
+    animation: drop .35s ease;
+  }
+  @keyframes drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .fp-icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--ok); color: #fff;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(22,163,74,.35);
+  }
+  .fp-icon svg { width: 22px; height: 22px; }
+  .fp-title { font-size: 13.5px; font-weight: 800; color: var(--ok-d); }
+  .fp-sub { font-size: 11.5px; color: var(--muted); line-height: 1.45; margin-top: 2px; }
+
+  @media (max-width: 760px) { body { padding: 12px 8px; } .stages { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 460px) { .stages { grid-template-columns: 1fr; } .final-plate { flex-direction: column; text-align: center; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="wheel-wrap">
+    <svg class="wheel" viewBox="0 0 320 320" role="img" aria-label="Цикл PDCA полностью пройден">
+      <path class="seg" data-stage="plan" d="M160,42 A118,118 0 0 1 278,160 L232,160 A72,72 0 0 0 160,88 Z"><title>Планирование</title></path>
+      <path class="seg" data-stage="do" d="M278,160 A118,118 0 0 1 160,278 L160,232 A72,72 0 0 0 232,160 Z"><title>Выполнение</title></path>
+      <path class="seg" data-stage="check" d="M160,278 A118,118 0 0 1 42,160 L88,160 A72,72 0 0 0 160,232 Z"><title>Проверка</title></path>
+      <path class="seg" data-stage="act" d="M42,160 A118,118 0 0 1 160,42 L160,88 A72,72 0 0 0 88,160 Z"><title>Действие</title></path>
+      <text class="seg-label" x="227" y="97" text-anchor="middle">Планирование</text>
+      <text class="seg-label" x="227" y="231" text-anchor="middle">Выполнение</text>
+      <text class="seg-label" x="93" y="231" text-anchor="middle">Проверка</text>
+      <text class="seg-label" x="93" y="97" text-anchor="middle">Действие</text>
+      <circle cx="160" cy="160" r="60" fill="#ffffff"/>
+      <text class="center-t" x="160" y="158" text-anchor="middle">PDCA</text>
+      <text class="center-s" x="160" y="176" text-anchor="middle">ЦИКЛ ЗАМКНУТ</text>
+    </svg>
+  </div>
+
+  <div class="stages">
+    <div class="stage" data-stage="plan">
+      <div class="stage-head"><span class="stage-name">Планирование</span><span class="stage-state">пройдено</span></div>
+      <div class="chips">
+        <span class="chip">Аспекты</span><span class="chip">Риски</span><span class="chip">Цели</span><span class="chip">Планирование</span>
+      </div>
+    </div>
+
+    <div class="stage" data-stage="do">
+      <div class="stage-head"><span class="stage-name">Выполнение</span><span class="stage-state">пройдено</span></div>
+      <div class="chips">
+        <span class="chip">Роли</span><span class="chip">Обучение</span><span class="chip">Документы</span><span class="chip">Операционный контроль</span><span class="chip">Поставщики</span><span class="chip">Аварии</span>
+      </div>
+    </div>
+
+    <div class="stage" data-stage="check">
+      <div class="stage-head"><span class="stage-name">Проверка</span><span class="stage-state">пройдено</span></div>
+      <div class="chain">
+        <span class="chain-item">Мониторинг и обходы</span>
+        <span class="chain-arrow">↓</span>
+        <span class="chain-item">Внутренний аудит</span>
+        <span class="chain-arrow">↓</span>
+        <span class="chain-item">Анализ руководством</span>
+      </div>
+    </div>
+
+    <div class="stage" data-stage="act">
+      <div class="stage-head"><span class="stage-name">Действие</span><span class="stage-state">пройдено</span></div>
+      <div class="chain">
+        <span class="chain-item">Корректирующие действия</span>
+        <span class="chain-arrow">↓</span>
+        <span class="chain-item">Улучшения</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="final-plate">
+    <div class="fp-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </div>
+    <div>
+      <div class="fp-title">Система собрана: внешний аудит и план внедрения</div>
+      <div class="fp-sub">Круг PDCA замкнут: данные собраны, система проверена, решения приняты и улучшения закреплены в процессах.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function setActive(stage) {
+    document.querySelectorAll('.seg').forEach(s => s.classList.toggle('active', s.dataset.stage === stage));
+    document.querySelectorAll('.stage').forEach(s => s.classList.toggle('active', s.dataset.stage === stage));
+  }
+
+  document.querySelectorAll('.seg, .stage').forEach(el => {
+    const st = el.dataset.stage;
+    el.addEventListener('mouseenter', () => setActive(st));
+    el.addEventListener('click', () => setActive(st));
+    el.addEventListener('focus', () => setActive(st));
+  });
+
+  function resizeIframe() { if (window.parentIFrame && typeof window.parentIFrame.size === 'function') window.parentIFrame.size(); }
+  window.addEventListener('load', () => { resizeIframe(); setTimeout(resizeIframe, 250); });
+  if ('ResizeObserver' in window) { let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(document.querySelector('.container')); }
+</script>
+</body>
+</html>

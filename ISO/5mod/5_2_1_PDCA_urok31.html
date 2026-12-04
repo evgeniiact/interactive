@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<title>Цикл PDCA: этап действия</title>
+<style>
+  :root {
+    --primary: #1e293b; --muted: #64748b; --border: #e2e8f0; --bg: #ffffff; --gray: #f8fafc;
+    --ok: #16a34a; --ok-d: #166534; --ok-bg: #f0fdf4; --ok-bd: #bbf7d0;
+    --chk: #f59e0b; --chk-d: #b45309; --chk-l: #fffbeb; --chk-bd: #fde68a;
+    --r: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { overflow: hidden; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.5; color: var(--primary); background: var(--bg); padding: 16px 12px; }
+  .container { width: 100%; max-width: 860px; margin: 0 auto; }
+
+  .wheel-wrap { display: flex; justify-content: center; margin-bottom: 8px; }
+  svg.wheel { width: 300px; max-width: 86vw; height: auto; display: block; }
+  .seg { stroke: #fff; stroke-width: 3; cursor: pointer; transition: filter .25s ease; }
+  .seg:hover, .seg.active { filter: brightness(1.05) drop-shadow(0 5px 12px rgba(30,41,59,.35)); }
+  .seg-done { fill: #bbf7d0; }
+  .seg-cur { fill: var(--chk); }
+  .seg-label { font-size: 12.5px; font-weight: 800; pointer-events: none; }
+  .lb-done { fill: var(--ok-d); }
+  .lb-cur { fill: #7c2d12; }
+  .center-t { font-size: 20px; font-weight: 800; fill: var(--primary); pointer-events: none; }
+  .center-s { font-size: 9.5px; font-weight: 600; fill: var(--muted); letter-spacing: .04em; pointer-events: none; }
+
+  .stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stage {
+    border: 1px solid var(--border); border-radius: var(--r); background: #fff;
+    padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 7px;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .stage.active { transform: translateY(-2px); }
+  .st-done { border-color: var(--ok-bd); }
+  .st-done.active { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok-bd), 0 6px 16px rgba(22,163,74,.18); }
+  .st-cur { background: var(--chk-l); border-color: var(--chk); }
+  .st-cur.active { border-color: var(--chk-d); box-shadow: 0 0 0 2px var(--chk-bd), 0 6px 16px rgba(245,158,11,.28); }
+  .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .stage-name { font-size: 12px; font-weight: 800; }
+  .st-done .stage-name { color: var(--ok-d); }
+  .st-cur .stage-name { color: var(--chk-d); }
+  .stage-state { font-size: 9px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+  .st-done .stage-state { color: var(--ok-d); background: #fff; border: 1px solid var(--ok); }
+  .st-cur .stage-state { color: #fff; background: var(--chk); border: 1px solid var(--chk); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { font-size: 10px; font-weight: 600; border-radius: 999px; padding: 2px 8px; line-height: 1.4; }
+  .chip.done { color: var(--ok-d); background: var(--ok-bg); border: 1px solid var(--ok-bd); }
+  .chip.done::before { content: '✓ '; font-weight: 800; }
+
+  .chain { display: flex; flex-direction: column; gap: 3px; }
+  .chain-item { font-size: 10.5px; font-weight: 700; line-height: 1.35; border-radius: 7px; padding: 5px 8px; text-align: center; border: 1px solid var(--border); background: #fff; }
+  .chain-item.done { border-color: var(--ok-bd); background: var(--ok-bg); color: var(--ok-d); }
+  .chain-item.done::before { content: '✓ '; font-weight: 800; }
+  .chain-item.cur { border-color: var(--chk); background: var(--chk); color: #fff; box-shadow: 0 2px 8px rgba(245,158,11,.4); }
+  .chain-arrow { text-align: center; font-size: 10px; color: var(--chk-d); line-height: 1; }
+
+  .zoom-open { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; margin-top: 12px; padding: 9px 14px; border: 2px dashed var(--chk); border-radius: var(--r); background: var(--chk-l); cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 700; color: var(--chk-d); transition: all .2s ease; }
+  .zoom-open:hover { background: #fef3c7; transform: translateY(-1px); }
+  .zoom-open svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .zoom-open .zchip { font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: var(--chk); color: #fff; border-radius: 999px; padding: 2px 8px; }
+
+  .modal { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal.open { display: flex; }
+  .modal-scrim { position: absolute; inset: 0; background: rgba(15,23,42,.55); backdrop-filter: blur(2px); animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .modal-panel { position: relative; width: 100%; max-width: 680px; max-height: min(640px, 88vh); display: flex; flex-direction: column; background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(15,23,42,.35); animation: rise .25s ease; overflow: hidden; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+  .modal-head { display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-bottom: 1px solid var(--border); background: var(--chk-l); }
+  .modal-chip { font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #fff; background: var(--chk); border-radius: 999px; padding: 2px 10px; }
+  .modal-title { font-size: 14px; font-weight: 800; flex: 1; }
+  .modal-close { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 15px; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+  .modal-close:hover { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+  .modal-body { padding: 14px; overflow-y: auto; }
+  .modal-body::-webkit-scrollbar { width: 9px; }
+  .modal-body::-webkit-scrollbar-track { background: var(--gray); border-radius: 5px; }
+  .modal-body::-webkit-scrollbar-thumb { background: var(--chk-bd); border-radius: 5px; border: 2px solid var(--gray); }
+
+  .zoom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .zoom-card { border: 1px solid var(--border); border-radius: var(--r); background: #fff; padding: 11px 13px; display: flex; flex-direction: column; gap: 7px; }
+  .zoom-card.z-ca { border-top: 4px solid var(--ok); }
+  .zoom-card.z-im { border-top: 4px solid var(--chk); background: var(--chk-l); }
+  .zoom-title { font-size: 13px; font-weight: 800; margin: 0; }
+  .z-ca .zoom-title { color: var(--ok-d); }
+  .z-im .zoom-title { color: var(--chk-d); }
+  .zoom-chip2 { align-self: flex-start; font-size: 10px; font-weight: 800; border-radius: 999px; padding: 2px 9px; }
+  .z-ca .zoom-chip2 { background: var(--ok-bg); color: var(--ok-d); border: 1px solid var(--ok); }
+  .z-im .zoom-chip2 { background: #fff; color: var(--chk-d); border: 1px solid var(--chk); }
+  .zoom-list { margin: 0; padding-left: 16px; font-size: 11.5px; line-height: 1.5; }
+  .zoom-list li { margin-bottom: 3px; }
+  .zoom-q { margin: auto 0 0; padding-top: 7px; border-top: 1px dashed var(--border); font-size: 11px; font-weight: 700; color: var(--muted); }
+  .z-im .zoom-q { color: var(--chk-d); }
+
+  @media (max-width: 760px) { body { padding: 12px 8px; } .stages { grid-template-columns: 1fr 1fr; } .zoom { grid-template-columns: 1fr; } }
+  @media (max-width: 460px) { .stages { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="wheel-wrap">
+    <svg class="wheel" viewBox="0 0 320 320" role="img" aria-label="Цикл PDCA: текущий этап действия, улучшения">
+      <path class="seg seg-done" data-stage="plan" d="M160,42 A118,118 0 0 1 278,160 L232,160 A72,72 0 0 0 160,88 Z"><title>Планирование</title></path>
+      <path class="seg seg-done" data-stage="do" d="M278,160 A118,118 0 0 1 160,278 L160,232 A72,72 0 0 0 232,160 Z"><title>Выполнение</title></path>
+      <path class="seg seg-done" data-stage="check" d="M160,278 A118,118 0 0 1 42,160 L88,160 A72,72 0 0 0 160,232 Z"><title>Проверка</title></path>
+      <path class="seg seg-cur" data-stage="act" d="M42,160 A118,118 0 0 1 160,42 L160,88 A72,72 0 0 0 88,160 Z"><title>Действие</title></path>
+      <text class="seg-label lb-done" x="227" y="97" text-anchor="middle">Планирование</text>
+      <text class="seg-label lb-done" x="227" y="231" text-anchor="middle">Выполнение</text>
+      <text class="seg-label lb-done" x="93" y="231" text-anchor="middle">Проверка</text>
+      <text class="seg-label lb-cur" x="93" y="97" text-anchor="middle">Действие</text>
+      <circle cx="160" cy="160" r="60" fill="#ffffff"/>
+      <text class="center-t" x="160" y="158" text-anchor="middle">PDCA</text>
+      <text class="center-s" x="160" y="176" text-anchor="middle">ЦИКЛ УЛУЧШЕНИЙ</text>
+    </svg>
+  </div>
+
+  <div class="stages">
+    <div class="stage st-done" data-stage="plan">
+      <div class="stage-head"><span class="stage-name">Планирование</span><span class="stage-state">пройдено</span></div>
+      <div class="chips">
+        <span class="chip done">Аспекты</span><span class="chip done">Риски</span><span class="chip done">Цели</span><span class="chip done">Планирование</span>
+      </div>
+    </div>
+
+    <div class="stage st-done" data-stage="do">
+      <div class="stage-head"><span class="stage-name">Выполнение</span><span class="stage-state">пройдено</span></div>
+      <div class="chips">
+        <span class="chip done">Роли</span><span class="chip done">Обучение</span><span class="chip done">Документы</span><span class="chip done">Операционный контроль</span><span class="chip done">Поставщики</span><span class="chip done">Аварии</span>
+      </div>
+    </div>
+
+    <div class="stage st-done" data-stage="check">
+      <div class="stage-head"><span class="stage-name">Проверка</span><span class="stage-state">пройдено</span></div>
+      <div class="chain">
+        <span class="chain-item done">Мониторинг и обходы</span>
+        <span class="chain-arrow">↓</span>
+        <span class="chain-item done">Внутренний аудит</span>
+        <span class="chain-arrow">↓</span>
+        <span class="chain-item done">Анализ руководством</span>
+      </div>
+    </div>
+
+    <div class="stage st-cur" data-stage="act">
+      <div class="stage-head"><span class="stage-name">Действие</span><span class="stage-state">сейчас</span></div>
+      <div class="chain">
+        <span class="chain-item done">Корректирующие действия</span>
+        <span class="chain-arrow">↓</span>
+        <span class="chain-item cur">Улучшения</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="zoom-open" onclick="openZoom()" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+    <span class="zchip">зум</span>
+    Этап «Действие» крупным планом: два инструмента
+  </button>
+
+</div>
+
+<div class="modal" id="zoomModal" role="dialog" aria-modal="true" aria-labelledby="zoomTitle">
+  <div class="modal-scrim" onclick="closeZoom()"></div>
+  <div class="modal-panel">
+    <div class="modal-head">
+      <span class="modal-chip">Зум</span>
+      <span class="modal-title" id="zoomTitle">Этап «Действие»: два инструмента</span>
+      <button class="modal-close" onclick="closeZoom()" aria-label="Закрыть зум">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="zoom">
+        <div class="zoom-card z-ca">
+          <p class="zoom-title">Корректирующие действия</p>
+          <span class="zoom-chip2">устраняют причину сбоя</span>
+          <ul class="zoom-list">
+            <li>Реагируют на несоответствие и ограничивают последствия.</li>
+            <li>Анализируют корневую причину, а не симптом.</li>
+            <li>Проверяют результативность действий и записывают вывод.</li>
+          </ul>
+          <div class="zoom-q">Вопрос: повторится ли сбой после этих действий?</div>
+        </div>
+        <div class="zoom-card z-im">
+          <p class="zoom-title">Улучшения</p>
+          <span class="zoom-chip2">закрепляют решения в процессах</span>
+          <ul class="zoom-list">
+            <li>Переносят рабочие решения на все похожие процессы.</li>
+            <li>Обновляют документы, цели и контрольные показатели.</li>
+            <li>Передают опыт в следующий виток цикла PDCA.</li>
+          </ul>
+          <div class="zoom-q">Вопрос: как сделать систему лучше, чем она работает сейчас?</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function setActive(stage) {
+    document.querySelectorAll('.seg').forEach(s => s.classList.toggle('active', s.dataset.stage === stage));
+    document.querySelectorAll('.stage').forEach(s => s.classList.toggle('active', s.dataset.stage === stage));
+  }
+
+  document.querySelectorAll('.seg, .stage').forEach(el => {
+    const st = el.dataset.stage;
+    el.addEventListener('mouseenter', () => setActive(st));
+    el.addEventListener('click', () => setActive(st));
+    el.addEventListener('focus', () => setActive(st));
+  });
+
+  function openZoom() { document.getElementById('zoomModal').classList.add('open'); document.querySelector('.modal-close').focus(); }
+  function closeZoom() { document.getElementById('zoomModal').classList.remove('open'); }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeZoom(); });
+
+  function resizeIframe() { if (window.parentIFrame && typeof window.parentIFrame.size === 'function') window.parentIFrame.size(); }
+  window.addEventListener('load', () => { setActive('act'); resizeIframe(); setTimeout(resizeIframe, 250); });
+  if ('ResizeObserver' in window) { let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(document.querySelector('.container')); }
+</script>
+</body>
+</html>
