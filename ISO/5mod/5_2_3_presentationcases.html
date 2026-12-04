@@ -46,7 +46,6 @@
 
   .container { width: 100%; max-width: 720px; margin: 0 auto; }
 
-  /* Индикатор шагов */
   .steps { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
   .step {
     flex: 1; display: flex; align-items: center; gap: 7px;
@@ -77,8 +76,8 @@
   .round { animation: rise .3s ease; }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .round-cap { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-d); margin: 0 0 8px; }
+  .round-hint { font-size: 11.5px; color: var(--muted); margin: 0 0 9px; line-height: 1.45; }
 
-  /* Раунд 1 */
   .fact {
     border: 1px solid var(--border); border-radius: var(--r);
     background: #fff; padding: 9px 11px; margin-bottom: 8px;
@@ -103,7 +102,6 @@
   .fact-fb.ok { background: #fff; border: 1px solid var(--ok-bd); color: var(--ok-d); }
   .fact-fb.bad { background: #fff; border: 1px solid var(--bad-bd); color: var(--bad-d); }
 
-  /* Раунд 2 */
   .solved-line {
     display: flex; gap: 8px; align-items: flex-start;
     border: 1px solid var(--ok-bd); background: var(--ok-bg);
@@ -146,7 +144,6 @@
   .sit-fb.show { display: block; animation: rise .2s ease; }
   .sit-fb.bad { background: var(--bad-bg); border: 1px solid var(--bad-bd); color: var(--bad-d); }
 
-  /* Раунд 3 */
   .score-row {
     border: 1px solid var(--border); border-radius: var(--r);
     background: #fff; padding: 8px 11px; margin-bottom: 7px;
@@ -176,7 +173,7 @@
   .verdict { font-size: 11px; font-weight: 800; border-radius: 999px; padding: 3px 11px; }
   .verdict.ok { color: var(--ok-d); background: var(--ok-bg); border: 1px solid var(--ok-bd); }
   .verdict.no { color: var(--warn-d); background: var(--warn-bg); border: 1px solid var(--warn-bd); }
-  .gauge-bar { position: relative; height: 10px; border-radius: 6px; background: #e2e8f0; overflow: visible; }
+  .gauge-bar { position: relative; height: 10px; border-radius: 6px; background: #e2e8f0; }
   .gauge-fill { height: 100%; border-radius: 6px; width: 0%; transition: width .45s cubic-bezier(.4,0,.2,1), background .3s; }
   .gauge-fill.ok { background: linear-gradient(90deg, #4ade80, var(--ok)); }
   .gauge-fill.no { background: linear-gradient(90deg, #fcd34d, var(--warn)); }
@@ -184,7 +181,6 @@
   .gauge-thr::after { content: '80%'; position: absolute; top: -15px; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 800; color: var(--muted); }
   .gauge-note { font-size: 10.5px; color: var(--muted); margin-top: 9px; }
 
-  /* Кнопки */
   .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .btn {
     padding: 8px 16px; border-radius: var(--r);
@@ -192,6 +188,7 @@
     border: 1px solid var(--border); background: #fff; color: var(--primary);
     font-family: inherit; transition: all .15s ease;
     display: inline-flex; align-items: center; gap: 7px;
+    text-decoration: none;
   }
   .btn:hover:not(:disabled) { background: var(--gray); border-color: var(--muted); }
   .btn:disabled { opacity: .45; cursor: default; }
@@ -207,7 +204,6 @@
   .fb-global.bad { background: var(--bad-bg); border: 1px solid var(--bad-bd); color: var(--bad-d); }
   .fb-global.ok { background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok-d); }
 
-  /* Протокол */
   .proto { border: 1px solid var(--ok-bd); border-radius: 12px; background: #fff; overflow: hidden; animation: rise .35s ease; }
   .proto-head { background: linear-gradient(120deg, var(--ok-bg), #fff 75%); border-bottom: 1px solid var(--ok-bd); padding: 11px 14px; }
   .proto-head h3 { margin: 0 0 3px; font-size: 13.5px; color: var(--ok-d); }
@@ -224,6 +220,8 @@
   .proto-verdict.no { background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn-d); }
   .proto-sign { border-top: 1px dashed var(--border); margin-top: 11px; padding-top: 9px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .proto-sign b { color: var(--primary); }
+  .dl-note { font-size: 11px; color: var(--muted); line-height: 1.5; margin: 9px 0 0; }
+  .dl-note b { color: var(--primary); }
 
   .toast {
     position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%) translateY(20px);
@@ -251,10 +249,8 @@
 <body>
 
 <div class="container">
-
   <div class="steps" id="steps"></div>
   <div id="view"></div>
-
 </div>
 
 <div class="toast" id="toast"></div>
@@ -281,7 +277,7 @@
       opts: [
         { t: 'Ужесточить планку на 2027 год: цель 11,5 т, ресурсы на плановое ТО фильтров.', ok: true },
         { t: 'Оставить цель 12,0 т: результат и так хороший, напрягаться не нужно.', ok: false, why: 'Зеленый статус обязывает улучшать систему: сохранение старой планки останавливает развитие.' },
-        { t: 'Снять цель совсем: показатель стабилен, контроль больше не нужен.', ok: false, why: 'Снятие цели убирает контроль значимого аспекта: аудитор увидит регресс системы.' }
+        { t: 'Снять цель: показатель стабилен, контроль больше не нужен.', ok: false, why: 'Снятие цели убирает контроль значимого аспекта: аудитор увидит регресс системы.' }
       ],
       short: 'ЛОС: планка ужесточена до 11,5 т на 2027 год.' },
     { tag: 'y', tagText: 'снижение планки',
@@ -349,7 +345,6 @@
     });
   }
 
-  /* Раунд 1 */
   function renderR1() {
     let html = '<div class="round"><p class="round-cap">Раунд 1. Оценка системы по трем критериям</p>';
     R1.forEach((f, i) => {
@@ -403,7 +398,6 @@
     resizeIframe();
   }
 
-  /* Раунд 2 */
   function renderR2() {
     let html = '<div class="round"><p class="round-cap">Раунд 2. Решения директора</p>';
     for (let i = 0; i < S.r2idx; i++) {
@@ -443,12 +437,11 @@
     resizeIframe();
   }
 
-  /* Раунд 3 */
   function renderR3() {
     const p = pct();
     const ok = p > 80;
     let html = '<div class="round"><p class="round-cap">Раунд 3. Оценка эффективности улучшения</p>' +
-      '<p class="sit-d" style="margin-bottom:8px">Внедрено согласование закупок с экологом в ЭДО. Выставьте баллы от 0 до 5 по каждому критерию, опираясь на факты внедрения.</p>';
+      '<p class="round-hint">Внедрено согласование закупок с экологом в ЭДО. Выставьте баллы от 0 до 5 по каждому критерию, опираясь на факты внедрения.</p>';
     R3.forEach((c, i) => {
       html += '<div class="score-row"><div><div class="score-name">' + c.name + '</div><div class="score-fact">' + c.fact + '</div></div>' +
         '<div class="stepper">' +
@@ -489,12 +482,11 @@
     resizeIframe();
   }
 
-  /* Финал */
   function renderFinal() {
     const p = pct();
     const ok = p > 80;
     const follow = ok
-      ? 'Признать улучшение эффективным и распространить practice согласования в ЭДО на удаленные склады в четвертом квартале.'
+      ? 'Признать улучшение эффективным и распространить практику согласования в ЭДО на удаленные склады в четвертом квартале.'
       : 'Вернуть улучшение на доработку: завершить раскатку на удаленные склады и повторно оценить эффективность в четвертом квартале.';
     view.innerHTML = '<div class="round"><div class="proto">' +
       '<div class="proto-head"><h3>Выписка из протокола анализа со стороны руководства завода «Стекло»</h3>' +
@@ -514,9 +506,14 @@
       '<div class="proto-sign"><span>Генеральный директор: <b>Смирнов К.Н.</b></span><span>Инженер по ООС: <b>Иванов И.И.</b></span></div>' +
       '</div></div>' +
       '<div class="actions">' +
+      '<a class="btn btn-ok" href="obzor-sistemy-upravleniya.docx" download>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' +
+      'Скачать процедуру обзора системы управления</a>' +
       '<button class="btn btn-primary" onclick="copyProto()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Копировать выписку</button>' +
       '<button class="btn btn-ghost" onclick="restart()">Пройти заново</button>' +
-      '</div></div>';
+      '</div>' +
+      '<p class="dl-note"><b>Зачем этот документ.</b> Процедура «Обзор системы управления» закрепляет правила, по которым собран тренажер: входные данные совещания, три критерия оценки системы, светофор KPI, пояснение при снижении планки и порог 80 процентов для эффективности улучшений. Возьмите ее за основу процедуры на своем предприятии.</p>' +
+      '</div>';
   }
 
   function protoText() {
