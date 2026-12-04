@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<title>Полный цикл закрытия несоответствия</title>
+<style>
+  :root {
+    --primary: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #ffffff;
+    --gray: #f8fafc;
+    --accent: #2563eb;
+    --accent-d: #1d4ed8;
+    --accent-bg: #eff6ff;
+    --accent-bd: #bfdbfe;
+    --ok: #16a34a;
+    --ok-d: #166534;
+    --ok-bg: #f0fdf4;
+    --ok-bd: #bbf7d0;
+    --bad: #dc2626;
+    --bad-d: #991b1b;
+    --bad-bg: #fef2f2;
+    --bad-bd: #fecaca;
+    --r: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { overflow: hidden; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--primary);
+    background: var(--bg);
+    padding: 12px;
+  }
+
+  .container { max-width: 650px; margin: 0 auto; }
+
+  .top-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .case-chip { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 10px; }
+  .dots { display: flex; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); transition: all .25s; }
+  .dot.on { background: var(--accent); transform: scale(1.25); }
+  .dot.ok { background: var(--ok); }
+
+  .fact {
+    border-left: 4px solid var(--bad);
+    background: var(--bad-bg);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 12.5px; line-height: 1.5;
+    margin-bottom: 9px;
+  }
+  .fact b { color: var(--bad-d); }
+
+  .step-line {
+    display: flex; gap: 9px;
+    border: 1px solid var(--ok-bd); background: var(--ok-bg);
+    border-radius: 8px; padding: 7px 10px; margin-bottom: 6px;
+    animation: drop .2s ease;
+  }
+  .step-dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--ok); color: #fff;
+    font-size: 11px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .step-q { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--ok-d); margin-bottom: 2px; }
+  .step-a { font-size: 11.5px; line-height: 1.45; }
+
+  .step-block {
+    border: 1px solid var(--border); border-radius: 8px;
+    background: #fff; padding: 10px 12px; margin-bottom: 6px;
+    animation: drop .25s ease;
+  }
+  .step-block .step-q { color: var(--accent-d); }
+
+  .opts { display: flex; flex-direction: column; gap: 6px; margin-top: 7px; }
+  .o-btn {
+    display: flex; align-items: flex-start; gap: 8px;
+    border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    padding: 8px 10px; cursor: pointer; font-family: inherit;
+    font-size: 12px; line-height: 1.45; color: var(--primary); text-align: left;
+    transition: all .15s ease;
+  }
+  .o-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-bg); }
+  .o-btn:disabled { cursor: default; }
+  .o-btn .k {
+    width: 18px; height: 18px; border-radius: 6px; flex-shrink: 0; margin-top: 1px;
+    border: 1px solid var(--border); background: var(--gray); color: var(--muted);
+    font-size: 10px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .o-btn.good { border-color: var(--ok-bd); background: var(--ok-bg); color: var(--ok-d); }
+  .o-btn.good .k { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .o-btn.bad { border-color: var(--bad-bd); background: var(--bad-bg); color: var(--bad-d); opacity: .85; }
+  .o-btn.bad .k { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .o-btn.reveal-ok { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok-bd); }
+
+  .fb { display: none; margin-top: 8px; border-radius: 8px; padding: 8px 10px; font-size: 11.5px; line-height: 1.5; }
+  .fb.show { display: block; animation: drop .2s ease; }
+  .fb.bad { background: var(--bad-bg); border: 1px solid var(--bad-bd); color: var(--bad-d); }
+  .fb strong { font-weight: 800; }
+
+  @keyframes drop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+  .case-done {
+    border: 1px solid var(--ok-bd); border-left: 4px solid var(--ok);
+    background: var(--ok-bg); border-radius: 8px;
+    padding: 9px 12px; margin-top: 8px;
+    font-size: 12.5px; font-weight: 600; color: var(--ok-d);
+    animation: drop .25s ease;
+  }
+
+  .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn {
+    padding: 8px 15px; border-radius: var(--r);
+    font-size: 12.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border); background: #fff; color: var(--primary);
+    font-family: inherit; transition: all .15s ease;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn:hover { background: var(--gray); border-color: var(--muted); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-d); border-color: var(--accent-d); }
+  .btn-ghost { color: var(--muted); }
+  .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  /* Итог */
+  .plan-card {
+    border: 1px solid var(--ok-bd); border-radius: var(--r);
+    background: #fff; padding: 10px 12px; margin-bottom: 8px;
+  }
+  .plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .plan-desc { font-size: 12.5px; font-weight: 700; line-height: 1.4; }
+  .status-chip {
+    font-size: 9.5px; font-weight: 800; white-space: nowrap;
+    color: #fff; background: var(--ok); border-radius: 999px; padding: 2px 9px; flex-shrink: 0;
+  }
+  .plan-row { font-size: 11.5px; line-height: 1.45; margin: 0 0 4px; }
+  .plan-row:last-child { margin-bottom: 0; }
+  .plan-row b { color: var(--muted); font-weight: 700; }
+
+  .memo {
+    border: 1px solid var(--accent-bd); border-left: 4px solid var(--accent);
+    background: var(--accent-bg); border-radius: var(--r);
+    padding: 10px 12px; margin-top: 10px;
+  }
+  .memo h4 { margin: 0 0 6px; font-size: 12.5px; color: var(--accent-d); }
+  .memo ul { margin: 0; padding-left: 17px; font-size: 11.5px; line-height: 1.5; }
+  .memo li { margin-bottom: 4px; }
+
+  .final-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+  @media (max-width: 560px) {
+    body { padding: 10px 8px; }
+    .actions, .final-actions { flex-direction: column; align-items: stretch; }
+    .btn { justify-content: center; }
+    .plan-head { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="top-line" id="topLine">
+    <span class="case-chip">Кейс <span id="caseNum">1</span> из 3</span>
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <div id="caseWrap"></div>
+
+  <div id="resultWrap" hidden></div>
+
+</div>
+
+<script>
+  const STEP_LABELS = ['Подобные участки', 'Системное действие', 'Проверка результативности'];
+
+  const CASES = [
+    {
+      fact: '<b>Факт несоответствия.</b> Договор № 118 на ремонт кровли заключен с подрядчиком без экологического приложения. Согласование эколога не входит в маршрут согласования договоров.',
+      steps: [
+        {
+          opts: [
+            { t: 'Действующие договоры на работы и услуги на площадке: ремонт, обслуживание, вывоз отходов. Проверить наличие экологического приложения и согласования эколога.', ok: true },
+            { t: 'Все договоры предприятия без исключения, включая аренду и трудовые. Иначе аудитор найдет пробелы.', ok: false, err: 'Расширение без основания по риску: сбой относится к договорам на работы на площадке с экологическими аспектами. Проверка всех договоров разом размывает фокус и не дает результата.' }
+          ]
+        },
+        {
+          opts: [
+            { t: 'Ввести контрольную точку в маршруте согласования: договор на работы на площадке не подписывают без экологического приложения и отметки эколога. Закрепить владельца пересмотра процедуры и срок.', ok: true },
+            { t: 'Провести беседу с начальником отдела закупок: напомнить, что договоры без приложения заключать нельзя.', ok: false, err: 'Напоминание не меняет маршрут согласования. При загрузке или смене сотрудника сбой повторится: правило не встроено в процесс.' },
+            { t: 'Подготовить недостающее приложение к договору № 118 и этим закрыть несоответствие.', ok: false, err: 'Это коррекция, а не корректирующее действие: приложение к одному договору не меняет процесс, который породил договор без приложения.' }
+          ]
+        },
+        {
+          opts: [
+            { t: 'Через три месяца выбрать новые договоры на работы на площадке и проверить: у каждого есть экологическое приложение и лист согласования с экологом. Зафиксировать оценку результативности датой и выводом.', ok: true },
+            { t: 'Закрыть результативность в день подписания приказа о контрольной точке.', ok: false, err: 'Подпись приказа подтверждает решение, а не работу правила. Результативность проверяют по записям спустя время.' },
+            { t: 'Дождаться внешнего аудита: если аудитор не поднимет тему приложений, мера сработала.', ok: false, err: 'Внешний аудит не заменяет проверку результативности: это слишком поздно и зависит от выборки аудитора. Предприятие теряет контроль результата.' }
+          ]
+        }
+      ],
+      plan: {
+        desc: 'Договор на работы на площадке заключен без экологического приложения (договор № 118, ремонт кровли).',
+        cause: 'В маршруте согласования договоров нет точки эколога: процедуру не пересмотрели после внедрения СЭМ, владелец пересмотра не назначен.',
+        action: 'Контрольная точка эколога в маршруте согласования, пересмотр процедуры закупок, назначен владелец пересмотра.',
+        indicator: 'Через три месяца выборка новых договоров на работы на площадке: у каждого приложение и лист согласования.'
+      },
+      evidence: 'Пересмотренная процедура закупок с контрольной точкой эколога; листы согласования и выборка новых договоров с приложениями; запись оценки результативности с датой и выводом.'
+    },
+    {
+      fact: '<b>Факт несоответствия.</b> После перестановки линии в сборочном цехе в контейнере «Чистый картон» найдены промасленная ветошь и пластиковые стаканчики. Инструкция и схема контейнеров после перестановки не обновлены.',
+      steps: [
+        {
+          opts: [
+            { t: 'Участки и контейнеры, которых коснулась перестановка: соответствует ли маркировка типам отходов, знают ли работники новые маршруты.', ok: true },
+            { t: 'Только контейнер, в котором нашли ветошь: остальная линия работает по-прежнему.', ok: false, err: 'Перестановка изменила маршруты и расстановку контейнеров по всей линии. Ограничиться одним контейнером — пропустить тот же сбой на соседних участках.' }
+          ]
+        },
+        {
+          opts: [
+            { t: 'Обновить инструкцию по сортировке и схему контейнеров под новую расстановку, ознакомить работников под подпись, закрепить контроль состояния контейнеров за мастером участка.', ok: true },
+            { t: 'Провести внеплановый инструктаж по сортировке для всех работников завода.', ok: false, err: 'Инструктаж без обновления инструкции и схемы не снимет противоречие: старые правила не соответствуют новой расстановке линии.' },
+            { t: 'Вернуть ветошь в нужный контейнер и напомнить смене устно.', ok: false, err: 'Это коррекция. Причина в том, что после перестановки не обновили инструкцию и маркировку; устное напоминание не оставляет следа и не меняет правило.' }
+          ]
+        },
+        {
+          opts: [
+            { t: 'Через месяц провести три обхода обновленных участков в разные смены: смешения отходов нет, работники объясняют маршруты. Результат зафиксировать в листах обхода.', ok: true },
+            { t: 'Закрыть результативность в день подписания листа ознакомления с инструкцией.', ok: false, err: 'Подпись в листе ознакомления подтверждает факт инструктажа, а не то, что сортировка на линии изменилась.' },
+            { t: 'Проверить контейнер для картона через неделю и закрыть по первой чистой проверке.', ok: false, err: 'Одна проверка не показывает устойчивость. Результативность подтверждают несколько наблюдений в разные смены.' }
+          ]
+        }
+      ],
+      plan: {
+        desc: 'Смешение отходов: промасленная ветошь и пластик в контейнере «Чистый картон» после перестановки линии.',
+        cause: 'Инструкцию по сортировке и схему контейнеров не обновили после перестановки: правила разошлись с новой расстановкой, работники не получили изменения.',
+        action: 'Обновлены инструкция и схема контейнеров, работники ознакомлены, контроль контейнеров закреплен за мастером участка.',
+        indicator: 'Через месяц три обхода обновленных участков в разные смены: смешения нет, работники объясняют маршруты.'
+      },
+      evidence: 'Обновленная инструкция по сортировке и схема контейнеров под новую расстановку; листы ознакомления; три листа обхода с наблюдениями; запись оценки результативности.'
+    },
+    {
+      fact: '<b>Факт несоответствия.</b> Протокол № 48 от 15.10.2026 зафиксировал превышение по взвешенным веществам на выпуске № 1. Выпуск продукции за полгода вырос на четверть, режимы очистных не пересматривали.',
+      steps: [
+        {
+          opts: [
+            { t: 'Другие сооружения, чей режим зависит от нагрузки: газоочистные установки печей, точки сбросов, графики контроля осадка и фильтров. Проверить, пересмотрены ли режимы после роста выпуска.', ok: true },
+            { t: 'Только отстойник на выпуске № 1: превышение зафиксировано там, остальные сооружения не при чем.', ok: false, err: 'Рост выпуска затронул все сооружения, чей режим зависит от нагрузки. Проверка одной точки пропустит тот же сбой на других сооружениях.' }
+          ]
+        },
+        {
+          opts: [
+            { t: 'Пересмотреть процедуру эксплуатации очистных: ввести контроль уровня осадка между очистками, привязать график очисток и режимы к нагрузке производства, назначить владельца пересмотра.', ok: true },
+            { t: 'Прочистить отстойник и вернуться к прежнему графику очисток.', ok: false, err: 'Прочистка устраняет следствие. Прежний график снова разойдется с нагрузкой, и превышение повторится.' },
+            { t: 'Издать приказ о персональной ответственности оператора очистных за превышение.', ok: false, err: 'Поиск виновного вместо причины: оператор работал по прежней процедуре, в которой контроля осадка между очистками не было.' }
+          ]
+        },
+        {
+          opts: [
+            { t: 'Сравнить результаты трех протоколов подряд после пересмотра режимов: значения устойчиво ниже норматива, в журнале есть записи контроля осадка.', ok: true },
+            { t: 'Закрыть результативность в день подписания акта о прочистке отстойника.', ok: false, err: 'Акт о прочистке подтверждает разовую работу, а не устойчивую работу сооружения под нагрузкой.' },
+            { t: 'Опереться на устное подтверждение оператора, что осадок теперь под контролем.', ok: false, err: 'Устное подтверждение не оставляет записи. Результативность проверяют протоколами и записями журнала.' }
+          ]
+        }
+      ],
+      plan: {
+        desc: 'Превышение по взвешенным веществам на выпуске № 1 после роста производства (протокол № 48 от 15.10.2026).',
+        cause: 'Процедура эксплуатации очистных не привязана к нагрузке: контроль осадка между очистками отсутствует, график не пересматривали после роста выпуска.',
+        action: 'Пересмотрена процедура: контроль осадка между очистками, график и режимы привязаны к нагрузке, назначен владелец пересмотра.',
+        indicator: 'Три протокола подряд после пересмотра режимов: значения устойчиво ниже норматива, в журнале записи контроля осадка.'
+      },
+      evidence: 'Пересмотренная процедура эксплуатации очистных с контролем осадка; журнал с записями контроля; три протокола с устойчивыми значениями; запись оценки результативности.'
+    }
+  ];
+
+  const state = CASES.map(() => ({ sub: 0, done: false, fails: [0, 0, 0], revealed: [false, false, false] }));
+  let caseIdx = 0;
+  let finished = false;
+
+  const $ = id => document.getElementById(id);
+
+  function buildDots() {
+    const w = $('dots');
+    w.innerHTML = '';
+    CASES.forEach((c, i) => {
+      const d = document.createElement('span');
+      d.className = 'dot' + (i === caseIdx && !finished ? ' on' : '') + (state[i].done ? ' ok' : '');
+      w.appendChild(d);
+    });
+  }
+
+  function renderCase() {
+    const c = CASES[caseIdx];
+    const st = state[caseIdx];
+    $('caseNum').textContent = caseIdx + 1;
+    let html = `<div class="fact">${c.fact}</div>`;
+
+    c.steps.forEach((s, si) => {
+      if (si < st.sub || st.done) {
+        const correct = s.opts.find(o => o.ok);
+        html += `
+          <div class="step-line">
+            <span class="step-dot">✓</span>
+            <div>
+              <div class="step-q">${STEP_LABELS[si]}</div>
+              <div class="step-a">${correct.t}</div>
+            </div>
+          </div>`;
+      } else if (si === st.sub) {
+        html += `
+          <div class="step-block">
+            <div class="step-q">Шаг ${si + 1}. ${STEP_LABELS[si]}</div>
+            <div class="opts" data-sub="${si}">
+              ${s.opts.map((o, oi) => `<button class="o-btn" data-opt="${oi}" onclick="pick(${si}, ${oi}, this)"><span class="k">${'АБВ'[oi]}</span><span>${o.t}</span></button>`).join('')}
+            </div>
+            <div class="fb" data-fb="${si}"></div>
+          </div>`;
+      }
+    });
+
+    if (st.done) {
+      html += `<div class="case-done">Кейс закрыт: три решения верны, несоответствие прошло полный цикл.</div>
+        <div class="actions"><button class="btn btn-primary" onclick="nextCase()">${caseIdx === CASES.length - 1 ? 'К плану действий →' : 'Следующий кейс →'}</button></div>`;
+    }
+
+    $('caseWrap').innerHTML = html;
+    buildDots();
+    resizeIframe();
+  }
+
+  function pick(si, oi, btn) {
+    const c = CASES[caseIdx];
+    const st = state[caseIdx];
+    const opt = c.steps[si].opts[oi];
+    const fb = document.querySelector(`[data-fb="${si}"]`);
+
+    if (opt.ok) {
+      st.sub = si + 1;
+      if (st.sub >= c.steps.length) st.done = true;
+      renderCase();
+      return;
+    }
+
+    btn.classList.add('bad');
+    btn.disabled = true;
+    st.fails[si]++;
+    let extra = '';
+    if (st.fails[si] >= 2 && !st.revealed[si]) {
+      st.revealed[si] = true;
+      const correctIdx = c.steps[si].opts.findIndex(o => o.ok);
+      const correctBtn = document.querySelector(`[data-sub="${si}"] .o-btn[data-opt="${correctIdx}"]`);
+      if (correctBtn) correctBtn.classList.add('reveal-ok');
+      extra = ' Включена подсказка: верный вариант обведен зеленым.';
+    }
+    fb.className = 'fb bad show';
+    fb.innerHTML = '<strong>Не закрывает несоответствие.</strong> ' + opt.err + extra;
+    resizeIframe();
+  }
+
+  function nextCase() {
+    if (caseIdx === CASES.length - 1) {
+      finished = true;
+      showResult();
+      return;
+    }
+    caseIdx++;
+    renderCase();
+  }
+
+  function showResult() {
+    $('topLine').hidden = true;
+    $('caseWrap').innerHTML = '';
+    let html = `
+      <div class="case-done" style="margin-top:0">Три несоответствия прошли полный цикл: коррекция, корректирующее действие, проверка результативности.</div>`;
+
+    CASES.forEach((c, i) => {
+      html += `
+        <div class="plan-card">
+          <div class="plan-head">
+            <span class="plan-desc">${c.plan.desc}</span>
+            <span class="status-chip">Результативно закрыто</span>
+          </div>
+          <p class="plan-row"><b>Корневая причина:</b> ${c.plan.cause}</p>
+          <p class="plan-row"><b>Корректирующее действие:</b> ${c.plan.action}</p>
+          <p class="plan-row"><b>Показатель результативности:</b> ${c.plan.indicator}</p>
+        </div>`;
+    });
+
+    html += `
+      <div class="memo">
+        <h4>Памятка: что показать внешнему аудитору</h4>
+        <ul>
+          ${CASES.map((c, i) => `<li><b>Кейс ${i + 1}.</b> ${c.evidence}</li>`).join('')}
+        </ul>
+      </div>
+      <div class="final-actions">
+        <a class="btn btn-primary" href="plan-deystviy.xlsx" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Скачать форму плана действий
+        </a>
+        <button class="btn btn-ghost" onclick="resetAll()">Пройти заново</button>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin:8px 0 0">Форма откроется в Excel: перенесите в нее строки плана с причинами, действиями, показателями и датами оценки результативности.</p>`;
+
+    $('resultWrap').innerHTML = html;
+    $('resultWrap').hidden = false;
+    buildDots();
+    resizeIframe();
+  }
+
+  function resetAll() {
+    CASES.forEach((c, i) => { state[i] = { sub: 0, done: false, fails: [0, 0, 0], revealed: [false, false, false] }; });
+    caseIdx = 0;
+    finished = false;
+    $('resultWrap').hidden = true;
+    $('resultWrap').innerHTML = '';
+    $('topLine').hidden = false;
+    renderCase();
+  }
+
+  function resizeIframe() {
+    if (window.parentIFrame && typeof window.parentIFrame.size === 'function') window.parentIFrame.size();
+  }
+
+  window.addEventListener('load', () => {
+    renderCase();
+    resizeIframe();
+    setTimeout(resizeIframe, 250);
+  });
+
+  if ('ResizeObserver' in window) {
+    let t;
+    new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(document.querySelector('.container'));
+  }
+</script>
+
+</body>
+</html>
