@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<title>Разбор несоответствия по методу 5 почему</title>
+<style>
+  :root {
+    --primary: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #ffffff;
+    --gray: #f8fafc;
+    --accent: #2563eb;
+    --accent-d: #1d4ed8;
+    --accent-bg: #eff6ff;
+    --accent-bd: #bfdbfe;
+    --ok: #16a34a;
+    --ok-d: #166534;
+    --ok-bg: #f0fdf4;
+    --ok-bd: #bbf7d0;
+    --bad: #dc2626;
+    --bad-d: #991b1b;
+    --bad-bg: #fef2f2;
+    --bad-bd: #fecaca;
+    --r: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { overflow: hidden; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--primary);
+    background: var(--bg);
+    padding: 12px;
+  }
+
+  .container { max-width: 650px; margin: 0 auto; }
+
+  .task-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+  .task-chip { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 10px; }
+  .task-title { font-size: 15px; font-weight: 800; }
+  .task-sub { font-size: 12px; color: var(--muted); margin: 0 0 10px; line-height: 1.5; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tab {
+    flex: 1; min-width: 200px;
+    display: flex; align-items: center; gap: 7px;
+    border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    padding: 7px 10px; cursor: pointer; font-family: inherit;
+    font-size: 11.5px; font-weight: 700; color: var(--muted);
+    transition: all .15s ease; text-align: left;
+  }
+  .tab:hover { border-color: var(--accent); color: var(--primary); }
+  .tab.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-d); box-shadow: inset 0 -2px 0 var(--accent); }
+  .tab .tmark {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--gray); border: 1px solid var(--border); color: var(--muted);
+    font-size: 9px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .tab.active .tmark { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tab.done .tmark { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+  .fact {
+    border-left: 4px solid var(--bad);
+    background: var(--bad-bg);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 12.5px; line-height: 1.5;
+    margin-bottom: 10px;
+  }
+  .fact b { color: var(--bad-d); }
+
+  .step-line {
+    display: flex; gap: 9px;
+    border: 1px solid var(--ok-bd); background: var(--ok-bg);
+    border-radius: 8px; padding: 8px 10px; margin-bottom: 6px;
+    animation: drop .2s ease;
+  }
+  .step-dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--ok); color: #fff;
+    font-size: 11px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 1px;
+  }
+  .step-q { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--ok-d); margin-bottom: 2px; }
+  .step-a { font-size: 12px; line-height: 1.45; }
+
+  .step-block {
+    border: 1px solid var(--border); border-radius: 8px;
+    background: #fff; padding: 10px 12px; margin-bottom: 6px;
+    animation: drop .25s ease;
+  }
+  .step-block .step-q { color: var(--accent-d); }
+
+  .opts { display: flex; flex-direction: column; gap: 6px; margin-top: 7px; }
+  .o-btn {
+    display: flex; align-items: flex-start; gap: 8px;
+    border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    padding: 8px 10px; cursor: pointer; font-family: inherit;
+    font-size: 12px; line-height: 1.45; color: var(--primary); text-align: left;
+    transition: all .15s ease;
+  }
+  .o-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-bg); }
+  .o-btn:disabled { cursor: default; }
+  .o-btn .k {
+    width: 18px; height: 18px; border-radius: 6px; flex-shrink: 0; margin-top: 1px;
+    border: 1px solid var(--border); background: var(--gray); color: var(--muted);
+    font-size: 10px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .o-btn.good { border-color: var(--ok-bd); background: var(--ok-bg); color: var(--ok-d); }
+  .o-btn.good .k { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .o-btn.bad { border-color: var(--bad-bd); background: var(--bad-bg); color: var(--bad-d); opacity: .85; }
+  .o-btn.bad .k { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+  .fb { display: none; margin-top: 8px; border-radius: 8px; padding: 8px 10px; font-size: 11.5px; line-height: 1.5; }
+  .fb.show { display: block; animation: drop .2s ease; }
+  .fb.bad { background: var(--bad-bg); border: 1px solid var(--bad-bd); color: var(--bad-d); }
+  .fb strong { font-weight: 800; }
+
+  @keyframes drop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+  .root {
+    border: 1px solid var(--ok-bd); border-left: 4px solid var(--ok);
+    background: var(--ok-bg); border-radius: 8px;
+    padding: 11px 13px; margin-top: 10px;
+    animation: drop .3s ease;
+  }
+  .root h4 { margin: 0 0 5px; font-size: 13px; color: var(--ok-d); }
+  .root p { margin: 0 0 6px; font-size: 12.5px; line-height: 1.5; }
+  .root .note { margin: 0; font-size: 11px; color: var(--muted); }
+
+  .actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn {
+    padding: 8px 15px; border-radius: var(--r);
+    font-size: 12.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border); background: #fff; color: var(--muted);
+    font-family: inherit; transition: all .15s ease;
+  }
+  .btn:hover { background: var(--gray); border-color: var(--muted); color: var(--primary); }
+
+  @media (max-width: 560px) {
+    body { padding: 10px 8px; }
+    .tabs { flex-direction: column; }
+    .tab { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="task-head">
+    <span class="task-chip">Тренажер</span>
+    <span class="task-title">Разбор несоответствия по методу 5 почему</span>
+  </div>
+  <p class="task-sub">Два несоответствия с аудита на заводе «Стекло». В каждом кейсе сначала выберите коррекцию: действие прямо сейчас. Затем стройте цепочку «почему» до системной причины. Цепочку ведут до корневой причины: в обоих кейсах хватает трех шагов.</p>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div id="caseWrap"></div>
+
+  <div class="actions">
+    <button class="btn" onclick="resetAll()">Сбросить оба кейса</button>
+  </div>
+
+</div>
+
+<script>
+  const CASES = [
+    {
+      tab: 'Кейс 1. Договор без приложения',
+      fact: '<b>Факт несоответствия.</b> Отдел закупок заключил договор № 118 на ремонт кровли с подрядчиком без экологического приложения. Внутренняя процедура закупок требует такое приложение к каждому договору на работы на площадке.',
+      steps: [
+        {
+          q: 'Что сделать прямо сейчас как коррекцию?',
+          opts: [
+            { t: 'Подготовить и подписать допсоглашение к договору с экологическим приложением, до начала работ проверить готовность подрядчика к требованиям.', ok: true },
+            { t: 'Расторгнуть договор № 118 и остановить ремонт кровли.', ok: false, err: 'Расторжение не возвращает требование в договор и оставляет объект без ремонта. Приложение можно внести допсоглашением, работы продолжатся по правилам.' },
+            { t: 'Устно предупредить начальника отдела закупок, что приложение обязательно.', ok: false, err: 'Устное замечание не оставляет следа ни в договоре, ни в процедуре. Следующий договор оформят так же.' }
+          ]
+        },
+        {
+          q: 'Почему 1. Почему договор заключили без экологического приложения?',
+          opts: [
+            { t: 'В процедуре закупок нет контрольной точки, где эколог согласует проект договора до подписания.', ok: true },
+            { t: 'Начальник отдела закупок забыл приложить приложение.', ok: false, err: 'Забыл — это следствие, а не причина. Без контрольной точки в процедуре приложение потеряют снова.' },
+            { t: 'Подрядчик отказался подписывать экологическое приложение.', ok: false, err: 'Приложение подрядчику вовсе не направляли. Отказ не подтвержден и не объясняет сбой процесса.' }
+          ]
+        },
+        {
+          q: 'Почему 2. Почему в процедуре нет точки согласования с экологом?',
+          opts: [
+            { t: 'Экологические требования не внесли в маршрут согласования договоров: процедуру не обновили после внедрения СЭМ.', ok: true },
+            { t: 'Эколог был в отпуске и не участвовал в согласовании.', ok: false, err: 'Маршрут согласования не зависит от одного человека. Если бы шаг был в процедуре, договор не подписали бы без эколога.' },
+            { t: 'Процедура слишком длинная, поэтому согласование пропускают.', ok: false, err: 'Это предположение не подтверждено. Факт другой: шага согласования в процедуре нет вообще.' }
+          ]
+        },
+        {
+          q: 'Почему 3. Почему процедуру не обновили после внедрения СЭМ?',
+          opts: [
+            { t: 'Ни за кем не закрепили пересмотр процедур при изменениях системы: правила управления изменениями документов нет.', ok: true },
+            { t: 'На пересмотр процедур не хватило времени.', ok: false, err: 'Время — это ресурс, а не причина. Без владельца пересмотра и правила обновление снова отложат.' },
+            { t: 'Отдел качества не захотел брать экологические процедуры в работу.', ok: false, err: 'Поиск намерений подменяет проверку правила. Стандарт требует закрепить ответственность за пересмотр, а не искать виноватых.' }
+          ]
+        }
+      ],
+      root: 'Нет правила управления изменениями документов: после внедрения СЭМ пересмотр процедур не закрепили за конкретным исполнителем. Из-за этого в маршруте согласования договоров не появилась точка проверки экологом, и договоры заключают без экологического приложения.'
+    },
+    {
+      tab: 'Кейс 2. Превышение по стокам',
+      fact: '<b>Факт несоответствия.</b> Протокол № 48 от 15.10.2026 зафиксировал превышение норматива по взвешенным веществам на выпуске № 1 очистных сооружений. За последние полгода выпуск продукции на линии вырос на четверть.',
+      steps: [
+        {
+          q: 'Что сделать прямо сейчас как коррекцию?',
+          opts: [
+            { t: 'Отобрать контрольную пробу на выпуске № 1, осмотреть отстойник и снизить нагрузку на сброс до выяснения причины.', ok: true },
+            { t: 'Сразу написать в надзорный орган о превышении и ждать указаний.', ok: false, err: 'Сообщение не устраняет превышение. Сначала проверьте данные и примите меры на объекте: уведомление идет по процедуре и в свои сроки.' },
+            { t: 'Дождаться следующего планового замера и посмотреть, повторится ли превышение.', ok: false, err: 'Ожидание оставляет сброс с превышением. Несоответствие уже зафиксировано и требует действия сразу.' }
+          ]
+        },
+        {
+          q: 'Почему 1. Почему на выпуске превышены взвешенные вещества?',
+          opts: [
+            { t: 'Отстойник переполнен осадком, эффективность отстаивания снизилась.', ok: true },
+            { t: 'Оператор очистных сооружений ошибся при отборе пробы.', ok: false, err: 'Протокол фиксирует превышение в сбросе, а не в пробе. Ошибка отбора не объясняет рост взвешенных веществ в сети.' },
+            { t: 'Прошли сильные дожди, и ливневые воды попали в сброс.', ok: false, err: 'Выпуск № 1 принимает производственные стоки, ливневые воды идут по отдельной сети. Гипотеза не подтверждена схемой объекта.' }
+          ]
+        },
+        {
+          q: 'Почему 2. Почему отстойник переполнен осадком?',
+          opts: [
+            { t: 'Уровень осадка не контролируют между плановыми очистками: в журнале нет графы, в процедуре нет требования. После роста выпуска осадок копится быстрее, чем предполагает график.', ok: true },
+            { t: 'Оператор пропустил плановую очистку отстойника.', ok: false, err: 'Даже при всех очистках по графику сам график уже не соответствует нагрузке. Обвинение человека скрывает сбой процесса.' },
+            { t: 'Датчик уровня осадка неисправен и не показывает заполнение.', ok: false, err: 'Датчика уровня осадка на сооружении нет: заполнение оценивают по графику и визуально. Причина не в оборудовании, а в отсутствии контроля.' }
+          ]
+        },
+        {
+          q: 'Почему 3. Почему в процедуре нет контроля осадка, а график не привязан к нагрузке?',
+          opts: [
+            { t: 'Процедуру писали под прежний выпуск линии, а правила пересматривать режимы при изменении производства не установили.', ok: true },
+            { t: 'Технолог, который писал процедуру, уволился, и разобраться в ней некому.', ok: false, err: 'Отсутствие правила пересмотра — сбой процесса, а не кадров. Без правила процедура не обновится и с новым специалистом.' },
+            { t: 'Очистные сооружения старые и не дают нужной степени очистки.', ok: false, err: 'Сооружения соответствуют проектной нагрузке. Превышение появилось после роста выпуска и отсутствия пересмотра режимов, а не из-за износа.' }
+          ]
+        }
+      ],
+      root: 'Процедура эксплуатации очистных сооружений не привязана к нагрузке производства: уровень осадка не контролируют между очистками, правило пересмотра режимов при изменении выпуска отсутствует. После роста выпуска график очисток перестал обеспечивать эффективность отстаивания.'
+    }
+  ];
+
+  const state = CASES.map(() => ({ cur: 0, done: false }));
+  let active = 0;
+
+  const $ = id => document.getElementById(id);
+
+  function buildTabs() {
+    const w = $('tabs');
+    w.innerHTML = '';
+    CASES.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.className = 'tab' + (i === active ? ' active' : '') + (state[i].done ? ' done' : '');
+      b.innerHTML = `<span class="tmark">${state[i].done ? '✓' : i + 1}</span>${c.tab}`;
+      b.onclick = () => { active = i; buildTabs(); renderCase(); };
+      w.appendChild(b);
+    });
+  }
+
+  function renderCase() {
+    const c = CASES[active];
+    const st = state[active];
+    const w = $('caseWrap');
+    let html = `<div class="fact">${c.fact}</div>`;
+
+    c.steps.forEach((s, si) => {
+      if (si < st.cur) {
+        const correct = s.opts.find(o => o.ok);
+        html += `
+          <div class="step-line">
+            <span class="step-dot">✓</span>
+            <div>
+              <div class="step-q">${si === 0 ? 'Коррекция' : 'Почему ' + si}</div>
+              <div class="step-a">${correct.t}</div>
+            </div>
+          </div>`;
+      } else if (si === st.cur && !st.done) {
+        html += `
+          <div class="step-block">
+            <div class="step-q">${s.q}</div>
+            <div class="opts" data-step="${si}">
+              ${s.opts.map((o, oi) => `<button class="o-btn" data-opt="${oi}" onclick="pick(${si}, ${oi}, this)"><span class="k">${'АБВ'[oi]}</span><span>${o.t}</span></button>`).join('')}
+            </div>
+            <div class="fb" data-fb="${si}"></div>
+          </div>`;
+      }
+    });
+
+    if (st.done) {
+      html += `
+        <div class="root">
+          <h4>Корневая причина для плана действий</h4>
+          <p>${c.root}</p>
+          <p class="note">Возьмите эту формулировку в следующую тему: по ней вы построите корректирующие действия в плане.</p>
+        </div>`;
+    }
+
+    w.innerHTML = html;
+    resizeIframe();
+  }
+
+  function pick(si, oi, btn) {
+    const c = CASES[active];
+    const st = state[active];
+    const step = c.steps[si];
+    const opt = step.opts[oi];
+    const fb = document.querySelector(`[data-fb="${si}"]`);
+
+    if (opt.ok) {
+      st.cur = si + 1;
+      if (st.cur >= c.steps.length) st.done = true;
+      buildTabs();
+      renderCase();
+      return;
+    }
+
+    btn.classList.add('bad');
+    btn.disabled = true;
+    fb.className = 'fb bad show';
+    fb.innerHTML = '<strong>Не решает проблему на уровне системы.</strong> ' + opt.err;
+    resizeIframe();
+  }
+
+  function resetAll() {
+    CASES.forEach((c, i) => { state[i] = { cur: 0, done: false }; });
+    active = 0;
+    buildTabs();
+    renderCase();
+  }
+
+  function resizeIframe() {
+    if (window.parentIFrame && typeof window.parentIFrame.size === 'function') window.parentIFrame.size();
+  }
+
+  window.addEventListener('load', () => {
+    buildTabs();
+    renderCase();
+    resizeIframe();
+    setTimeout(resizeIframe, 250);
+  });
+
+  if ('ResizeObserver' in window) {
+    let t;
+    new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(document.querySelector('.container'));
+  }
+</script>
+
+</body>
+</html>
