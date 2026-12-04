@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<title>Анализ со стороны руководства: слайд и разбор</title>
+<style>
+  :root {
+    --primary: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #ffffff;
+    --gray: #f8fafc;
+    --accent: #2563eb;
+    --accent-d: #1d4ed8;
+    --accent-bg: #eff6ff;
+    --accent-bd: #bfdbfe;
+    --ok: #16a34a;
+    --ok-d: #166534;
+    --ok-bg: #f0fdf4;
+    --ok-bd: #bbf7d0;
+    --bad: #dc2626;
+    --bad-d: #991b1b;
+    --bad-bg: #fef2f2;
+    --bad-bd: #fecaca;
+    --warn: #b45309;
+    --warn-d: #7c2d12;
+    --warn-bg: #fffbeb;
+    --warn-bd: #fde68a;
+    --ppt: #1e3a8a;
+    --ppt-d: #172554;
+    --ppt-l: #dbeafe;
+    --r: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { overflow: hidden; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--primary);
+    background: var(--bg);
+    padding: 14px 12px;
+  }
+
+  .container { width: 100%; max-width: 880px; margin: 0 auto; }
+
+  /* Табы режимов */
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tab {
+    flex: 1; min-width: 180px;
+    display: flex; align-items: center; gap: 7px;
+    border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    padding: 8px 12px; cursor: pointer; font-family: inherit;
+    font-size: 12px; font-weight: 700; color: var(--muted);
+    transition: all .15s ease; text-align: left;
+  }
+  .tab:hover { border-color: var(--accent); color: var(--primary); }
+  .tab.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-d); box-shadow: inset 0 -2px 0 var(--accent); }
+  .tab .tnum {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--gray); border: 1px solid var(--border); color: var(--muted);
+    font-size: 11px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .tab.active .tnum { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Слайд PowerPoint */
+  .slide {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 4px 20px rgba(30,41,59,.08);
+    overflow: hidden;
+  }
+
+  /* Шапка слайда */
+  .slide-head {
+    background: linear-gradient(120deg, var(--ppt-d), var(--ppt) 70%);
+    padding: 12px 18px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 14px;
+    align-items: center;
+  }
+  .slide-title { font-size: 17px; font-weight: 800; color: #fff; line-height: 1.25; letter-spacing: -.01em; }
+  .slide-sub { font-size: 11px; color: var(--ppt-l); margin-top: 3px; }
+  .slide-badge {
+    background: rgba(255,255,255,.14); color: #fff;
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 999px; padding: 4px 12px;
+    font-size: 10.5px; font-weight: 700; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .slide-badge .bdot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* Тело слайда */
+  .slide-body {
+    display: grid;
+    grid-template-columns: 1fr 220px;
+    grid-template-rows: auto auto;
+    gap: 14px;
+    padding: 16px 18px 12px;
+  }
+
+  /* Зоны режима 1 */
+  .zone {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: #fff;
+    transition: border-color .2s ease, box-shadow .2s ease;
+    cursor: default;
+  }
+  .zone.clickable { cursor: pointer; }
+  .zone.clickable:hover { border-color: var(--accent-bd); background: var(--gray); }
+  .zone.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bd); }
+
+  .zone-badge {
+    position: absolute; top: -9px; left: 12px;
+    background: var(--accent); color: #fff;
+    width: 22px; height: 22px; border-radius: 50%;
+    font-size: 11px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(37,99,235,.4);
+    pointer-events: none;
+  }
+
+  /* Зона 1: график */
+  .chart-wrap { grid-column: 1; grid-row: 1; }
+  .chart-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .chart-title { font-size: 13px; font-weight: 800; color: var(--primary); }
+  .chart-unit { font-size: 11px; color: var(--muted); }
+  .chart-svg { width: 100%; height: 200px; display: block; }
+  .bar-past { fill: #e2e8f0; }
+  .bar-cur { fill: var(--bar-color, #94a3b8); }
+  .bar-label { fill: var(--primary); font-size: 11px; font-weight: 800; }
+  .bar-year { fill: var(--muted); font-size: 10px; font-weight: 600; }
+  .goal-line { stroke: var(--primary); stroke-width: 1.5; stroke-dasharray: 4 3; }
+  .goal-label { fill: var(--primary); font-size: 10px; font-weight: 700; }
+  .chart-note { display: none; margin-top: 4px; font-size: 10.5px; color: var(--warn-d); font-weight: 700; }
+  .chart-note.show { display: block; }
+
+  /* Светофор */
+  .traffic-wrap { grid-column: 2; grid-row: 1 / 3; align-self: start; }
+  .traffic-capsule {
+    background: linear-gradient(180deg, #f8fafc, #eef2f7);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .tl-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: center; }
+  .tl-lights { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .tl {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 3px solid var(--border);
+    background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .3s ease;
+    position: relative;
+  }
+  .tl.dim { opacity: .4; filter: grayscale(.6); }
+  .tl.ok.on { background: var(--ok); border-color: var(--ok); box-shadow: 0 0 0 6px var(--ok-bd), 0 0 20px rgba(22,163,74,.5); }
+  .tl.warn.on { background: var(--warn); border-color: var(--warn); box-shadow: 0 0 0 6px var(--warn-bd), 0 0 20px rgba(245,158,11,.5); }
+  .tl.bad.on { background: var(--bad); border-color: var(--bad); box-shadow: 0 0 0 6px var(--bad-bd), 0 0 20px rgba(220,38,38,.5); }
+  .tl-label {
+    font-size: 10px; font-weight: 800;
+    text-align: center; line-height: 1.3;
+    color: var(--muted);
+    max-width: 150px;
+    min-height: 24px;
+  }
+  .tl-label.ok { color: var(--ok-d); }
+  .tl-label.warn { color: var(--warn-d); }
+  .tl-label.bad { color: var(--bad-d); }
+
+  /* Нижний ряд зон */
+  .lower {
+    grid-column: 1; grid-row: 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .field-label {
+    font-size: 9.5px; font-weight: 800; letter-spacing: .04em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 3px;
+  }
+  .field-text { font-size: 12px; line-height: 1.45; color: var(--primary); }
+  .field-text.empty { color: var(--muted); font-style: italic; }
+
+  /* Подпись слайда */
+  .slide-foot {
+    grid-column: 1 / -1; grid-row: 3;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 11px; color: var(--muted);
+  }
+  .foot-goal { display: flex; gap: 8px; align-items: center; }
+  .foot-goal b { color: var(--primary); font-weight: 700; }
+
+  /* Кнопки сценариев (режим 2) */
+  .scenarios { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .scn {
+    flex: 1; min-width: 160px;
+    display: flex; align-items: center; gap: 7px;
+    border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    padding: 7px 10px; cursor: pointer; font-family: inherit;
+    font-size: 11.5px; font-weight: 700; color: var(--primary);
+    transition: all .15s ease; text-align: left;
+  }
+  .scn:hover { border-color: var(--accent); }
+  .scn.active[data-k="green"] { background: var(--ok-bg); border-color: var(--ok); color: var(--ok-d); }
+  .scn.active[data-k="yellow"] { background: var(--warn-bg); border-color: var(--warn); color: var(--warn-d); }
+  .scn.active[data-k="red"] { background: var(--bad-bg); border-color: var(--bad); color: var(--bad-d); }
+  .scn .sdot {
+    width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+    border: 2px solid var(--border); background: #fff;
+  }
+  .scn[data-k="green"] .sdot { background: var(--ok); border-color: var(--ok); }
+  .scn[data-k="yellow"] .sdot { background: var(--warn); border-color: var(--warn); }
+  .scn[data-k="red"] .sdot { background: var(--bad); border-color: var(--bad); }
+
+  /* Карточка разбора */
+  .explainer {
+    margin-top: 12px;
+    border: 1px solid var(--accent-bd);
+    border-left: 4px solid var(--accent);
+    background: var(--accent-bg);
+    border-radius: var(--r);
+    padding: 10px 13px;
+    animation: drop .25s ease;
+  }
+  .explainer h4 { margin: 0 0 5px; font-size: 13px; color: var(--accent-d); }
+  .explainer p { margin: 0 0 5px; font-size: 12px; line-height: 1.5; }
+  .explainer p:last-child { margin-bottom: 0; }
+  .explainer .enote { font-size: 11px; color: var(--muted); margin-top: 5px; }
+
+  .hint-note {
+    margin-top: 10px;
+    font-size: 11.5px; color: var(--muted);
+    text-align: center; line-height: 1.45;
+  }
+  .hint-note b { color: var(--primary); }
+
+  @keyframes drop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 700px) {
+    body { padding: 10px 8px; }
+    .slide-body { grid-template-columns: 1fr; }
+    .traffic-wrap { grid-column: 1; grid-row: auto; }
+    .tl-lights { flex-direction: row; }
+    .lower { grid-template-columns: 1fr; }
+    .slide-foot { flex-direction: column; align-items: flex-start; }
+  }
+
+  .bar-label { paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+  @keyframes scnPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); transform: scale(1); }
+    50% { box-shadow: 0 0 0 7px rgba(37, 99, 235, 0); transform: scale(1.03); }
+  }
+  .scn.pulse { animation: scnPulse 1.5s infinite ease-in-out; border-color: var(--accent); }
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="tabs">
+    <button class="tab active" data-mode="template" onclick="switchMode('template')">
+      <span class="tnum">1</span>Устройство шаблона (разбор)
+    </button>
+    <button class="tab" data-mode="glass" onclick="switchMode('glass')">
+      <span class="tnum">2</span>Подставить данные завода «Стекло»
+    </button>
+  </div>
+
+  <div class="slide">
+    <div class="slide-head">
+      <div>
+        <div class="slide-title" id="slideTitle">Выбросы летучих органических соединений (ЛОС)</div>
+        <div class="slide-sub" id="slideSub">Анализ со стороны руководства · Завод «Стекло», 2026</div>
+      </div>
+      <span class="slide-badge" id="slideBadge">
+        <span class="bdot" id="badgeDot" style="background:#16a34a"></span>
+        <span id="badgeText">Цель достигнута</span>
+      </span>
+    </div>
+
+    <div class="slide-body">
+
+      <div class="zone clickable chart-wrap" data-zone="1" onclick="clickZone(1)">
+        <span class="zone-badge">1</span>
+        <div class="chart-head">
+          <span class="chart-title">Динамика показателя за 4 года</span>
+          <span class="chart-unit" id="chartUnit">тонн / год</span>
+        </div>
+        <svg class="chart-svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid meet" id="chartSvg"></svg>
+        <div class="chart-note" id="chartNote"></div>
+      </div>
+
+      <div class="zone traffic-wrap" data-zone="2" onclick="clickZone(2)">
+        <span class="zone-badge">2</span>
+        <div class="traffic-capsule">
+          <span class="tl-title">Статус KPI</span>
+          <div class="tl-lights">
+            <span class="tl ok" data-tl="green" id="tlGreen"></span>
+            <span class="tl warn" data-tl="yellow" id="tlYellow"></span>
+            <span class="tl bad" data-tl="red" id="tlRed"></span>
+          </div>
+          <span class="tl-label" id="tlLabel"></span>
+        </div>
+      </div>
+
+      <div class="lower">
+        <div class="zone clickable" data-zone="3" onclick="clickZone(3)">
+          <span class="zone-badge">3</span>
+          <div class="field-label">Основная причина недостижения цели</div>
+          <div class="field-text" id="fCause"></div>
+        </div>
+        <div class="zone clickable" data-zone="4" onclick="clickZone(4)">
+          <span class="zone-badge">4</span>
+          <div class="field-label">Пояснение при снижении планки</div>
+          <div class="field-text" id="fExplain"></div>
+        </div>
+        <div class="zone clickable" data-zone="5" onclick="clickZone(5)">
+          <span class="zone-badge">5</span>
+          <div class="field-label">Необходимые ресурсы</div>
+          <div class="field-text" id="fRes"></div>
+        </div>
+        <div class="zone clickable" data-zone="6" onclick="clickZone(6)">
+          <span class="zone-badge">6</span>
+          <div class="field-label">Цель на следующий год</div>
+          <div class="field-text" id="fGoal"></div>
+        </div>
+      </div>
+
+      <div class="slide-foot">
+        <div class="foot-goal">
+          <b>Целевая планка:</b>
+          <span id="goalLine">12,0 т</span>
+        </div>
+        <div>Подготовлено: Иванов И.И., инженер по ООС</div>
+      </div>
+
+    </div>
+
+    <div class="scenarios" id="scenarios" hidden>
+      <button class="scn" data-k="green" onclick="setScenario('green')">
+        <span class="sdot"></span>Выбросы ЛОС
+      </button>
+      <button class="scn" data-k="yellow" onclick="setScenario('yellow')">
+        <span class="sdot"></span>Удельный расход воды
+      </button>
+      <button class="scn" data-k="red" onclick="setScenario('red')">
+        <span class="sdot"></span>Закрытие несоответствий в срок
+      </button>
+    </div>
+  </div>
+
+  <div class="explainer" id="explainer"></div>
+
+</div>
+
+<script>
+  const SCENARIOS = {
+    green: {
+      title: 'Выбросы летучих органических соединений (ЛОС)',
+      unit: 'тонн / год',
+      values: [14.2, 13.5, 12.8, 11.9],
+      goal: 12.0,
+      goalLabel: '12,0 т',
+      color: 'ok',
+      colorVar: '#16a34a',
+      badgeText: 'Цель достигнута',
+      tlLabel: 'Цель достигнута без превышений',
+      cause: 'Цель достигнута без превышений. Плановое ТО фильтров и соблюдение технологических режимов держат показатель ниже планки.',
+      explain: 'Не требуется. Фактическое значение 11,9 т ниже целевой планки 12,0 т.',
+      res: 'Плановое ТО фильтров в рамках бюджета ООС, без привлечения дополнительных средств.',
+      goal2027: 'Снизить до 11,5 т к концу 2027 года с сохранением текущих регламентов обслуживания.',
+      note: ''
+    },
+    yellow: {
+      title: 'Удельный расход воды на тонну продукции',
+      unit: 'м³ / т',
+      values: [4.8, 4.5, 4.3, 4.1],
+      goal: 4.2,
+      goalLabel: '4,2 м³/т',
+      color: 'warn',
+      colorVar: '#b45309',
+      badgeText: 'По году — в норме, были скачки',
+      tlLabel: 'По году цель выполнена, но в июле был скачок',
+      cause: 'По году цель выполнена, но в июле был скачок из-за протечки на участке мойки. Устранение заняло три смены.',
+      explain: 'Не требуется. Среднегодовое значение 4,1 м³/т ниже целевой планки 4,2 м³/т.',
+      res: 'Замена двух задвижек на участке мойки, 85 тыс. руб. из резерва ООС.',
+      goal2027: 'Удержать не выше 4,0 м³/т с учетом сезонной нагрузки.',
+      note: 'Скачок в июле: протечка на участке мойки'
+    },
+    red: {
+      title: 'Доля несоответствий, закрытых в установленный срок',
+      unit: 'процентов',
+      values: [70, 78, 85, 60],
+      goal: 95,
+      goalLabel: '95 %',
+      color: 'bad',
+      colorVar: '#dc2626',
+      badgeText: 'Цель не достигнута',
+      tlLabel: 'Цель не достигнута: 60 % против планки 95 %',
+      cause: 'Три нарушения в закупках без согласования с экологом и нехватка контейнеров после перестановки линии сборки.',
+      explain: 'На 2027 год ставим реалистичную планку 90 % с учетом запуска новой линии и пересмотра регламента закупок.',
+      res: 'Настройка согласования в ЭДО и закупка 6 контейнеров, 120 тыс. руб.',
+      goal2027: 'Не менее 90 % несоответствий, закрытых в срок, по итогам 2027 года.',
+      note: 'Провал в 2026: нарушения закупок и нехватка контейнеров'
+    }
+  };
+
+  const ZONE_TEMPLATES = {
+    1: {
+      title: 'Зона 1. График динамики за 4 года',
+      body: 'Здесь собираются фактические значения показателя за последние четыре отчетных периода. Столбцы прошлых лет — серые, столбец текущего года окрашен в цвет светофора. Пунктирная линия показывает целевую планку, над каждым столбцом — точное значение.',
+      why: 'Директор и внешний аудитор видят тренд одним взглядом: показатель растет, падает или стабилен, и насколько далеко от цели находится факт отчетного года.'
+    },
+    2: {
+      title: 'Зона 2. Светофор статуса KPI',
+      body: 'Три индикатора в вертикальной капсуле. Горит только один — тот, что соответствует статусу показателя. Зеленый: цель достигнута без оговорок. Желтый: по году в норме, но были скачки или отклонения. Красный: цель не достигнута.',
+      why: 'Цвет считывается мгновенно и задает тон обсуждению на совещании руководства. Аудитор проверяет, что светофор соответствует данным в графике и формулировкам ниже.'
+    },
+    3: {
+      title: 'Зона 3. Основная причина недостижения цели',
+      body: 'Одна формулировка, которая называет системную причину сбоя, а не симптом. Для зеленого статуса пишут, что удержало результат, для желтого — что вызвало скачок, для красного — что помешало достижению цели.',
+      why: 'Это поле связывает данные графика с решениями руководства. Без ясной причины корректирующие действия превращаются в набор разрозненных поручений.'
+    },
+    4: {
+      title: 'Зона 4. Пояснение при снижении планки',
+      body: 'Заполняют только если на следующий год целевая планка снижается относительно текущей. В пояснении указывают объективную причину: запуск новой линии, рост выпуска, изменение норматива.',
+      why: 'Аудитор ищет обоснование каждого снижения цели. Если планка осталась прежней или повышена, поле оставляют пустым или пишут «Не требуется».'
+    },
+    5: {
+      title: 'Зона 5. Необходимые ресурсы',
+      body: 'Конкретные мероприятия с указанием исполнителя, суммы и источника финансирования. Обобщения вроде «в рамках текущей деятельности» сюда не попадают.',
+      why: 'Руководство принимает решение о выделении ресурсов именно по этому блоку. Аудитор сверяет, что ресурсы соответствуют причине из Зоны 3 и показателю результативности.'
+    },
+    6: {
+      title: 'Зона 6. Цель на следующий год',
+      body: 'Одна формулировка со значением и сроком. Цель должна быть измеримой: число, единица, дата. Без обобщений вроде «улучшить» или «снизить без указания значения».',
+      why: 'Из этой формулировки вырастает целевой показатель следующего цикла PDCA и план мониторинга на год. Аудитор на следующем визите проверит именно эту цифру.'
+    }
+  };
+
+  const ZONE_GLASS_HINTS = {
+    1: 'Столбцы построены из фактических данных журнала мониторинга за 2023–2026 годы. Текущий год окрашен в цвет светофора, прошлые оставлены серыми для контраста.',
+    2: 'Цвет индикатора выбран автоматически по правилу: факт ниже цели без скачков — зеленый, по году в норме но были скачки — желтый, факт выше цели — красный.',
+    3: 'Формулировка причины взята из отчета внутреннего аудита и протоколов мониторинга. Она называет системный сбой, а не конкретного виноватого.',
+    4: 'Пояснение заполняют только при снижении планки. Если планка прежняя или повышена, здесь стоит «Не требуется».',
+    5: 'Ресурсы указаны суммой и источником, чтобы руководство могло одним решением утвердить бюджет корректирующих действий.',
+    6: 'Цель на следующий год измерима: число, единица измерения, срок. Из нее строят график мониторинга следующего цикла.'
+  };
+
+  let mode = 'template';
+  let activeZone = 1;
+  let activeScenario = 'green';
+  let scenarioClicked = false;
+
+  const $ = id => document.getElementById(id);
+
+  function switchMode(m) {
+    mode = m;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.mode === m));
+    const badgeMode = m === 'template';
+    document.querySelectorAll('.zone-badge').forEach(b => b.style.display = badgeMode ? '' : 'none');
+    $('scenarios').hidden = m !== 'glass';
+    if (m === 'template') {
+      setScenario('green', true);
+      activeZone = 1;
+      paintZones();
+      showTemplateExplainer(1);
+    } else {
+      setScenario('green', true);
+      showGlassExplainer();
+      if (!scenarioClicked) {
+        document.querySelectorAll('.scn').forEach(b => b.classList.add('pulse'));
+      }
+    }
+    resizeIframe();
+  }
+
+  function setScenario(k, silent) {
+    if (!silent) {
+      scenarioClicked = true;
+      document.querySelectorAll('.scn').forEach(b => b.classList.remove('pulse'));
+    }
+    activeScenario = k;
+    const s = SCENARIOS[k];
+
+    document.querySelectorAll('.scn').forEach(b => b.classList.toggle('active', b.dataset.k === k));
+    $('slideTitle').textContent = s.title;
+    $('chartUnit').textContent = s.unit;
+    $('badgeDot').style.background = s.colorVar;
+    $('badgeText').textContent = s.badgeText;
+    $('goalLine').textContent = s.goalLabel;
+
+    // Светофор
+    const tlMap = { Green: 'ok', Yellow: 'warn', Red: 'bad' };
+    ['Green', 'Yellow', 'Red'].forEach(tl => {
+      const el = $('tl' + tl);
+      el.classList.remove('on', 'dim');
+      if (tlMap[tl] === s.color) el.classList.add('on');
+      else el.classList.add('dim');
+    });
+    const label = $('tlLabel');
+    label.textContent = s.tlLabel;
+    label.className = 'tl-label ' + s.color;
+
+    // Поля
+    $('fCause').textContent = s.cause;
+    $('fCause').classList.remove('empty');
+    if (s.explain === 'Не требуется.' || s.explain === 'Не требуется') {
+      $('fExplain').textContent = s.explain;
+      $('fExplain').classList.add('empty');
+    } else {
+      $('fExplain').textContent = s.explain;
+      $('fExplain').classList.remove('empty');
+    }
+    $('fRes').textContent = s.res;
+    $('fRes').classList.remove('empty');
+    $('fGoal').textContent = s.goal2027;
+    $('fGoal').classList.remove('empty');
+
+    // График
+    drawChart(s);
+
+    // Пометка под графиком
+    const note = $('chartNote');
+    if (s.note) {
+      note.textContent = '⚠ ' + s.note;
+      note.classList.add('show');
+    } else {
+      note.textContent = '';
+      note.classList.remove('show');
+    }
+
+    if (!silent) {
+      if (mode === 'template') showTemplateExplainer(activeZone);
+      else showGlassExplainer();
+      resizeIframe();
+    }
+  }
+
+  function drawChart(s) {
+    const svg = $('chartSvg');
+    const w = 400, h = 200, padL = 30, padR = 10, padT = 28, padB = 26;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    const maxV = Math.max(...s.values, s.goal) * 1.15;
+    const minV = 0;
+    const y = v => padT + plotH - (v - minV) / (maxV - minV) * plotH;
+    const years = ['2023', '2024', '2025', '2026'];
+    const barW = plotW / years.length * 0.55;
+    const gap = plotW / years.length;
+
+    let html = '';
+    // ось X
+    html += `<line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#e2e8f0" stroke-width="1"/>`;
+
+    // столбцы
+    const goalY = y(s.goal);
+    // пунктирная линия цели под столбцами, чтобы не перекрывать подписи
+    html += `<line class="goal-line" x1="${padL}" y1="${goalY}" x2="${w - padR}" y2="${goalY}"/>`;
+
+    s.values.forEach((v, i) => {
+      const cx = padL + gap * i + gap / 2;
+      const bh = (v - minV) / (maxV - minV) * plotH;
+      const bx = cx - barW / 2;
+      const by = padT + plotH - bh;
+      const isCur = i === 3;
+      const cls = isCur ? 'bar-cur' : 'bar-past';
+      const fillStyle = isCur ? `style="fill:${s.colorVar}"` : '';
+      html += `<rect class="${cls}" x="${bx}" y="${by}" width="${barW}" height="${bh}" rx="3" ${fillStyle}/>`;
+      // подпись значения — разносим с линией цели, если близко
+      let labelY = by - 6;
+      if (Math.abs(labelY - goalY) < 12) {
+        labelY = by + 15;
+      }
+      const textFill = (labelY > by) ? ' fill="#ffffff"' : '';
+      const labelCls = (labelY > by) ? 'bar-year' : 'bar-label';
+      html += `<text class="${labelCls}"${textFill} x="${cx}" y="${labelY}" text-anchor="middle" style="font-weight:800;font-size:11px;">${v.toFixed ? v.toFixed(1).replace('.', ',') : v}${s.unit === 'процентов' ? '%' : ''}</text>`;
+      // подпись года
+      html += `<text class="bar-year" x="${cx}" y="${padT + plotH + 14}" text-anchor="middle">${years[i]}</text>`;
+    });
+
+    // аккуратная подпись цели в верхней части графика, не пересекающая столбцы
+    html += `<rect x="${w - padR - 118}" y="4" width="118" height="18" rx="4" fill="#eff6ff" stroke="#bfdbfe"/>`;
+    html += `<text class="goal-label" x="${w - padR - 59}" y="16" text-anchor="middle">Цель: ${s.goalLabel}</text>`;
+
+    svg.innerHTML = html;
+  }
+
+  function clickZone(n) {
+    if (mode === 'template') {
+      activeZone = n;
+      paintZones();
+      showTemplateExplainer(n);
+    } else {
+      showGlassHint(n);
+    }
+    resizeIframe();
+  }
+
+  function paintZones() {
+    document.querySelectorAll('.zone').forEach(z => {
+      z.classList.toggle('active', mode === 'template' && +z.dataset.zone === activeZone);
+    });
+  }
+
+  function showTemplateExplainer(n) {
+    const z = ZONE_TEMPLATES[n];
+    $('explainer').innerHTML = `
+      <h4>${z.title}</h4>
+      <p><b>Что сюда писать.</b> ${z.body}</p>
+      <p><b>Зачем это нужно.</b> ${z.why}</p>
+      <p class="enote">Нажимайте на пронумерованные блоки слайда, чтобы изучить их назначение.</p>`;
+  }
+
+  function showGlassExplainer() {
+    $('explainer').innerHTML = `
+      <h4>Слайд заполнен данными завода «Стекло»</h4>
+      <p>Выберите один из трех сценариев — зеленый, желтый или красный — чтобы увидеть, как меняется светофор, график и текстовые поля. Клик по любой зоне слайда покажет короткий комментарий, почему это поле заполнено именно так.</p>
+      <p class="enote">Эти три сценария закрывают все типичные состояния KPI на совещании руководства: цель достигнута, были скачки, цель не достигнута.</p>`;
+  }
+
+  function showGlassHint(n) {
+    $('explainer').innerHTML = `
+      <h4>Зона ${n} в режиме данных</h4>
+      <p>${ZONE_GLASS_HINTS[n]}</p>
+      <p class="enote">Сценарий: <b>${SCENARIOS[activeScenario].badgeText}</b>. Нажмите на другую зону, чтобы увидеть ее комментарий.</p>`;
+  }
+
+  function resizeIframe() {
+    if (window.parentIFrame && typeof window.parentIFrame.size === 'function') window.parentIFrame.size();
+  }
+
+  window.addEventListener('load', () => {
+    setScenario('green', true);
+    paintZones();
+    showTemplateExplainer(1);
+    resizeIframe();
+    setTimeout(resizeIframe, 250);
+  });
+
+  if ('ResizeObserver' in window) {
+    let t;
+    new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(document.querySelector('.container'));
+  }
+</script>
+
+</body>
+</html>
