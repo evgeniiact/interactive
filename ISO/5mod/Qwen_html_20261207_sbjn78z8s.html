@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<title>Интервью с внешним аудитором</title>
+<style>
+  :root {
+    --primary: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #ffffff;
+    --gray: #f8fafc;
+    --accent: #2563eb;
+    --accent-d: #1d4ed8;
+    --accent-bg: #eff6ff;
+    --accent-bd: #bfdbfe;
+    --ok: #16a34a;
+    --ok-d: #166534;
+    --ok-bg: #f0fdf4;
+    --ok-bd: #bbf7d0;
+    --bad: #dc2626;
+    --bad-d: #991b1b;
+    --bad-bg: #fef2f2;
+    --bad-bd: #fecaca;
+    --r: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { overflow: hidden; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--primary);
+    background: var(--bg);
+    padding: 12px;
+  }
+
+  .container { width: 100%; max-width: 760px; margin: 0 auto; }
+
+  .steps { display: flex; align-items: center; gap: 5px; margin-bottom: 9px; }
+  .step {
+    flex: 1; display: flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: #fff; padding: 4px 9px 4px 4px;
+    font-size: 10px; font-weight: 700; color: var(--muted);
+    transition: all .25s ease; min-width: 0;
+  }
+  .step .n {
+    width: 19px; height: 19px; border-radius: 50%; flex-shrink: 0;
+    background: var(--gray); border: 1px solid var(--border); color: var(--muted);
+    font-size: 9.5px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .25s ease;
+  }
+  .step .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step.cur { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-d); animation: stepPulse 1.8s ease infinite; }
+  .step.cur .n { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step.done { border-color: var(--ok-bd); background: var(--ok-bg); color: var(--ok-d); animation: none; }
+  .step.done .n { background: var(--ok); border-color: var(--ok); color: #fff; }
+  @keyframes stepPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(37,99,235,.35); }
+    60% { box-shadow: 0 0 0 6px rgba(37,99,235,0); }
+  }
+  .step-line { width: 10px; height: 2px; background: var(--border); flex-shrink: 0; border-radius: 1px; }
+  .step-line.done { background: var(--ok); }
+
+  .round { animation: rise .3s ease; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .q-card {
+    border: 1px solid var(--accent-bd); border-left: 4px solid var(--accent);
+    background: linear-gradient(120deg, var(--accent-bg), #fff 70%);
+    border-radius: var(--r); padding: 9px 12px; margin-bottom: 9px;
+  }
+  .q-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
+  .q-role {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
+    color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 10px;
+  }
+  .q-tag { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .q-text { font-size: 13px; font-weight: 700; line-height: 1.4; margin: 0; }
+  .q-text::before { content: '«'; color: var(--accent-d); }
+  .q-text::after { content: '»'; color: var(--accent-d); }
+
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; align-items: start; }
+  .panel {
+    border: 1px solid var(--border); border-radius: var(--r);
+    background: var(--gray); padding: 8px 9px;
+  }
+  .grp-label {
+    font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--muted); margin: 0 0 6px;
+  }
+  .opts { display: flex; flex-direction: column; gap: 5px; }
+  .opt {
+    display: flex; gap: 7px; align-items: flex-start; text-align: left;
+    border: 1px solid var(--border); border-radius: 8px; background: #fff;
+    padding: 7px 9px; cursor: pointer; font-family: inherit;
+    font-size: 11.5px; line-height: 1.4; color: var(--primary);
+    transition: all .15s ease;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-bg); transform: translateY(-1px); }
+  .opt:disabled { cursor: default; }
+  .opt .k {
+    width: 17px; height: 17px; border-radius: 6px; flex-shrink: 0; margin-top: 1px;
+    border: 1px solid var(--border); background: var(--gray); color: var(--muted);
+    font-size: 9.5px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .15s ease;
+  }
+  .opt.sel { border-color: var(--accent); background: var(--accent-bg); }
+  .opt.sel .k { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .opt.good { border-color: var(--ok-bd); background: var(--ok-bg); color: var(--ok-d); }
+  .opt.good .k { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .opt.bad { border-color: var(--bad-bd); background: var(--bad-bg); color: var(--bad-d); opacity: .85; }
+  .opt.bad .k { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+  .fb { display: none; border-radius: 8px; padding: 8px 11px; font-size: 11.5px; line-height: 1.5; margin-top: 8px; }
+  .fb.show { display: block; animation: rise .2s ease; }
+  .fb.bad { background: var(--bad-bg); border: 1px solid var(--bad-bd); color: var(--bad-d); }
+  .fb.ok { background: var(--ok-bg); border: 1px solid var(--ok-bd); color: var(--ok-d); }
+  .fb b { font-weight: 800; }
+  .fb ul { margin: 4px 0 0; padding-left: 16px; }
+  .fb li { margin-bottom: 3px; }
+
+  .actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .btn {
+    padding: 8px 16px; border-radius: var(--r);
+    font-size: 12.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border); background: #fff; color: var(--primary);
+    font-family: inherit; transition: all .15s ease;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn:hover:not(:disabled) { background: var(--gray); border-color: var(--muted); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-d); border-color: var(--accent-d); }
+  .btn-ghost { color: var(--muted); }
+
+  .final { border: 1px solid var(--ok-bd); border-radius: 12px; background: #fff; overflow: hidden; animation: rise .35s ease; }
+  .final-head { background: linear-gradient(120deg, var(--ok-bg), #fff 75%); border-bottom: 1px solid var(--ok-bd); padding: 10px 14px; }
+  .final-head h3 { margin: 0 0 3px; font-size: 13.5px; color: var(--ok-d); }
+  .final-head p { margin: 0; font-size: 10.5px; color: var(--muted); }
+  .final-body { padding: 10px 14px; }
+  .fin-row { display: flex; gap: 9px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--gray); font-size: 11.5px; line-height: 1.45; }
+  .fin-row:last-child { border-bottom: none; }
+  .fin-role { flex-shrink: 0; width: 84px; font-weight: 800; color: var(--ok-d); font-size: 10px; text-transform: uppercase; letter-spacing: .03em; padding-top: 1px; }
+  .fin-doc { color: var(--muted); display: block; margin-top: 2px; }
+  .fin-note { border-top: 1px dashed var(--border); margin-top: 8px; padding-top: 8px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .fin-note b { color: var(--primary); }
+
+  @media (max-width: 700px) {
+    body { padding: 10px 8px; }
+    .duo { grid-template-columns: 1fr; }
+    .step .t { display: none; }
+    .step { flex: 0 0 auto; padding: 4px; }
+    .step.cur { flex: 1; }
+    .step.cur .t { display: block; }
+    .actions { flex-direction: column; align-items: stretch; }
+    .btn { justify-content: center; }
+    .fin-row { flex-direction: column; gap: 2px; }
+    .fin-role { width: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="steps" id="steps"></div>
+  <div id="view"></div>
+</div>
+
+<script>
+  const Q = [
+    {
+      role: 'Генеральный директор', short: 'Директор',
+      q: 'Как вы понимаете, что система экологического менеджмента дает результат?',
+      a: [
+        { t: 'Мы оцениваем систему по трем критериям: пригодность, адекватность и результативность. Раз в год мы проводим совещание, где анализируем достижение целей и выделяем ресурсы на улучшения.', ok: true },
+        { t: 'Система работает, потому что штрафов от надзора нет: это главный показатель.', ok: false, why: 'Отсутствие штрафов не показывает пригодность и адекватность системы: аудитор спросит, чем подтверждена оценка руководством.' },
+        { t: 'Я полагаюсь на отчет эколога: он готовит документы, я их подписываю.', ok: false, why: 'Лидерство требует личного участия руководства: подпись под чужим отчетом не показывает вовлеченность директора.' }
+      ],
+      d: [
+        { t: 'Протокол анализа со стороны руководства с выходными данными и слайды со светофором показателей.', ok: true },
+        { t: 'Приказ о назначении эколога и его должностная инструкция.', ok: false, why: 'Приказ подтверждает роли, но не оценку результативности системы руководством.' },
+        { t: 'Все первичные протоколы замеров за год.', ok: false, why: 'Первичные замеры показывают факты, но не анализ системы по трем критериям и решения о ресурсах.' }
+      ],
+      note: 'Спокойный ответ директора ссылается на процедуру анализа, а протокол и слайды дают аудитору прослеживаемость от критериев до решений и ресурсов.'
+    },
+    {
+      role: 'Мастер цеха варки', short: 'Мастер',
+      q: 'Что вы будете делать, если датчик давления на печи покажет отклонение от нормы?',
+      a: [
+        { t: 'Я снижу нагрузку на печь, чтобы не допустить превышения выбросов, и сразу сообщу экологу и главному механику.', ok: true },
+        { t: 'Подожду следующего замера: вдруг датчик ошибается.', ok: false, why: 'Ожидание оставляет риск превышения выбросов: инструкция требует действий сразу, а не проверки гипотез.' },
+        { t: 'Сам подкручу датчик, чтобы показания вернулись в норму.', ok: false, why: 'Вмешательство в средство измерений скрывает отклонение и лишает данные достоверности.' }
+      ],
+      d: [
+        { t: 'Технологическая карта с рабочими критериями и инструкция по действиям при отклонениях.', ok: true },
+        { t: 'Журнал учета рабочего времени смены.', ok: false, why: 'Табель не задает рабочих критериев и действий при отклонении давления.' },
+        { t: 'План мероприятий по охране труда на квартал.', ok: false, why: 'План по охране труда не описывает действия мастера при отклонении на печи.' }
+      ],
+      note: 'Ответ мастера совпадает с инструкцией: снизить нагрузку и сообщить ответственным. Техкарта и инструкция подтверждают, что действие закреплено, а не придумано на ходу.'
+    },
+    {
+      role: 'Менеджер по закупкам', short: 'Закупки',
+      q: 'Как вы выбираете подрядчика для вывоза стеклобоя?',
+      a: [
+        { t: 'Мы проверяем наличие действующей лицензии и включаем в договор требование использовать герметичные кузова и предоставлять акты передачи.', ok: true },
+        { t: 'Берем того, кто дешевле: бюджет важнее остальных условий.', ok: false, why: 'Цена без проверки лицензии и требований создает риск незаконной передачи отходов.' },
+        { t: 'Подрядчик сам обещает все вывезти правильно, мы ему доверяем.', ok: false, why: 'Обещание без проверки лицензии и без договора не подтверждает управление подрядчиком.' }
+      ],
+      d: [
+        { t: 'Лист оценки тендера с экологическими критериями и подписанное экологическое приложение к договору.', ok: true },
+        { t: 'Коммерческое предложение подрядчика с ценой за рейс.', ok: false, why: 'Цена не подтверждает ни лицензию, ни экологические требования к перевозке.' },
+        { t: 'Устная договоренность с начальником транспортного цеха.', ok: false, why: 'Устная договоренность не оставляет свидетельства и не закрепляет требования к подрядчику.' }
+      ],
+      note: 'Закупщик показывает управляемый выбор: лицензия и требования в договоре. Лист тендера и приложение подтверждают, что критерии применены, а не названы словами.'
+    },
+    {
+      role: 'Рабочий склада', short: 'Склад',
+      q: 'Куда вы денете ветошь, пропитанную технической жидкостью?',
+      a: [
+        { t: 'Я положу ее в красный маркированный контейнер для загрязненных отходов, который стоит у выхода из зоны обслуживания.', ok: true },
+        { t: 'Выброшу в общий бак для картона: там уже есть похожие тряпки.', ok: false, why: 'Смешение отходов нарушает инструкцию и маркировку: загрязненная ветошь не относится к картону.' },
+        { t: 'Оставлю на верстаке до конца смены, потом разберусь.', ok: false, why: 'Промасленная ветошь вне контейнера создает риск пролива и возгорания на рабочем месте.' }
+      ],
+      d: [
+        { t: 'Инструкция по обращению с отходами и фотография маркированного контейнера на рабочем месте.', ok: true },
+        { t: 'Накладная на закупку технических жидкостей.', ok: false, why: 'Накладная подтверждает закупку, а не маршрут накопления загрязненной ветоши.' },
+        { t: 'График уборки склада на месяц.', ok: false, why: 'График уборки не задает место и способ накопления загрязненной ветоши.' }
+      ],
+      note: 'Рабочий называет конкретный контейнер и его место. Инструкция и фото подтверждают, что маршрут понятен и оборудован, а не существует только на словах.'
+    },
+    {
+      role: 'Инженер по ООС', short: 'Эколог',
+      q: 'Как вы контролируете, что подрядчики соблюдают экологические требования на вашей территории?',
+      a: [
+        { t: 'Мы проводим инструктаж под роспись на проходной, проверяем герметичность транспорта при въезде и сверяем объемы отходов в актах передачи.', ok: true },
+        { t: 'Мы включили требования в договор, этого достаточно.', ok: false, why: 'Договор без контроля на площадке не подтверждает, что требования реально соблюдаются.' },
+        { t: 'Подрядчики опытные, я смотрю только акты в конце месяца.', ok: false, why: 'Контроль постфактум не ловит нарушения на территории: инструктаж и осмотр при въезде нужны до работ.' }
+      ],
+      d: [
+        { t: 'Памятка для водителя с подписью, журнал инструктажей и акты приема-передачи отходов.', ok: true },
+        { t: 'Договор с подрядчиком без приложений.', ok: false, why: 'Договор без приложений и записей инструктажа не показывает контроль на площадке.' },
+        { t: 'Протокол внутреннего аудита за прошлый год.', ok: false, why: 'Прошлогодний аудит не подтверждает текущий контроль подрядчиков на территории.' }
+      ],
+      note: 'Эколог описывает контроль до, во время и после работ. Подписи, журнал и акты дают аудитору цепочку свидетельств, а не обещание контроля.'
+    }
+  ];
+
+  const S = {
+    idx: 0,
+    selA: null, selD: null,
+    wrongA: {}, wrongD: {},
+    solved: false, checked: false,
+    orderA: [0, 1, 2], orderD: [0, 1, 2]
+  };
+
+  const $ = id => document.getElementById(id);
+  const view = $('view');
+
+  function shuffle(a) {
+    const x = a.slice();
+    for (let i = x.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = x[i]; x[i] = x[j]; x[j] = t;
+    }
+    return x;
+  }
+
+  function dealOrders() {
+    S.orderA = shuffle([0, 1, 2]);
+    S.orderD = shuffle([0, 1, 2]);
+  }
+
+  function renderSteps() {
+    const w = $('steps');
+    w.innerHTML = '';
+    Q.forEach((q, i) => {
+      const isDone = i < S.idx;
+      const cur = i === S.idx;
+      const el = document.createElement('div');
+      el.className = 'step' + (cur ? ' cur' : isDone ? ' done' : '');
+      el.innerHTML = '<span class="n">' + (isDone ? '✓' : i + 1) + '</span><span class="t">' + q.short + '</span>';
+      w.appendChild(el);
+      if (i < Q.length - 1) {
+        const ln = document.createElement('div');
+        ln.className = 'step-line' + (isDone ? ' done' : '');
+        w.appendChild(ln);
+      }
+    });
+  }
+
+  function optBtn(group, pos) {
+    const q = Q[S.idx];
+    const order = group === 'a' ? S.orderA : S.orderD;
+    const orig = order[pos];
+    const o = group === 'a' ? q.a[orig] : q.d[orig];
+    const sel = group === 'a' ? S.selA : S.selD;
+    const wrong = group === 'a' ? S.wrongA : S.wrongD;
+    let cls = '';
+    let mark = 'АБВ'[pos];
+    if (S.solved && o.ok) { cls = ' good'; mark = '✓'; }
+    else if (wrong[orig]) { cls = ' bad'; mark = '✕'; }
+    else if (sel === orig) cls = ' sel';
+    const dis = (S.solved || wrong[orig]) ? 'disabled' : '';
+    const fn = group === 'a' ? 'pickA' : 'pickD';
+    return '<button class="opt' + cls + '" ' + dis + ' onclick="' + fn + '(' + orig + ')"><span class="k">' + mark + '</span><span>' + o.t + '</span></button>';
+  }
+
+  function renderRound() {
+    const q = Q[S.idx];
+    let fb = '';
+    if (S.checked && !S.solved) {
+      const probs = [];
+      if (S.selA === null) probs.push('Ответ участника не выбран.');
+      else if (S.wrongA[S.selA]) probs.push(q.a[S.selA].why);
+      if (S.selD === null) probs.push('Документ-доказательство не выбран.');
+      else if (S.wrongD[S.selD]) probs.push(q.d[S.selD].why);
+      fb = '<div class="fb bad show"><b>Аудитор не примет такой ответ.</b><ul>' + probs.map(p => '<li>' + p + '</li>').join('') + '</ul></div>';
+    }
+    if (S.solved) {
+      fb = '<div class="fb ok show"><b>Ответ принят.</b> ' + q.note + '</div>';
+    }
+    view.innerHTML = '<div class="round">' +
+      '<div class="q-card"><div class="q-top"><span class="q-role">' + q.role + '</span><span class="q-tag">Вопрос аудитора</span></div>' +
+      '<p class="q-text">' + q.q + '</p></div>' +
+      '<div class="duo">' +
+      '<div class="panel"><p class="grp-label">Ответ участника</p><div class="opts">' + [0, 1, 2].map(p => optBtn('a', p)).join('') + '</div></div>' +
+      '<div class="panel"><p class="grp-label">Доказательство из системы</p><div class="opts">' + [0, 1, 2].map(p => optBtn('d', p)).join('') + '</div></div>' +
+      '</div>' +
+      fb +
+      '<div class="actions">' +
+      (S.solved
+        ? '<button class="btn btn-primary" onclick="next()">' + (S.idx === Q.length - 1 ? 'Завершить интервью →' : 'Следующий вопрос →') + '</button>'
+        : '<button class="btn btn-primary" onclick="check()">Ответить аудитору</button>') +
+      '</div></div>';
+  }
+
+  function pickA(i) { if (S.solved || S.wrongA[i]) return; S.selA = i; S.checked = false; renderRound(); resizeIframe(); }
+  function pickD(i) { if (S.solved || S.wrongD[i]) return; S.selD = i; S.checked = false; renderRound(); resizeIframe(); }
+
+  function check() {
+    const q = Q[S.idx];
+    S.checked = true;
+    if (S.selA !== null && !q.a[S.selA].ok) S.wrongA[S.selA] = true;
+    if (S.selD !== null && !q.d[S.selD].ok) S.wrongD[S.selD] = true;
+    const aOk = S.selA !== null && q.a[S.selA].ok;
+    const dOk = S.selD !== null && q.d[S.selD].ok;
+    if (aOk && dOk) {
+      S.solved = true;
+      renderSteps();
+    }
+    renderRound();
+    resizeIframe();
+  }
+
+  function next() {
+    if (S.idx === Q.length - 1) { renderFinal(); return; }
+    S.idx++;
+    S.selA = null; S.selD = null; S.wrongA = {}; S.wrongD = {}; S.solved = false; S.checked = false;
+    dealOrders();
+    renderSteps();
+    renderRound();
+    window.scrollTo(0, 0);
+    resizeIframe();
+  }
+
+  function renderFinal() {
+    const rows = Q.map(q => {
+      const a = q.a.find(o => o.ok).t;
+      const d = q.d.find(o => o.ok).t;
+      const shortA = a.length > 110 ? a.slice(0, 107) + '…' : a;
+      return '<div class="fin-row"><span class="fin-role">' + q.short + '</span><span>' + shortA + '<span class="fin-doc">Доказательство: ' + d + '</span></span></div>';
+    }).join('');
+    view.innerHTML = '<div class="round"><div class="final">' +
+      '<div class="final-head"><h3>Интервью с внешним аудитором пройдено</h3><p>Пять бесед: директор, мастер, закупки, склад, эколог</p></div>' +
+      '<div class="final-body">' + rows +
+      '<div class="fin-note"><b>Что проверяет аудитор.</b> Не красноречие, а прослеживаемость: каждый ответ участника должен подтверждаться записью системы. Спокойный честный ответ плюс точный документ снимают вопросы быстрее, чем уверенные обещания без свидетельств.</div>' +
+      '</div></div>' +
+      '<div class="actions"><button class="btn btn-ghost" onclick="restart()">Пройти заново</button></div></div>';
+    window.scrollTo(0, 0);
+    resizeIframe();
+  }
+
+  function restart() {
+    S.idx = 0; S.selA = null; S.selD = null; S.wrongA = {}; S.wrongD = {}; S.solved = false; S.checked = false;
+    dealOrders();
+    renderSteps();
+    renderRound();
+    window.scrollTo(0, 0);
+    resizeIframe();
+  }
+
+  function resizeIframe() {
+    if (window.parentIFrame && typeof window.parentIFrame.size === 'function') window.parentIFrame.size();
+  }
+
+  window.addEventListener('load', () => {
+    dealOrders();
+    renderSteps();
+    renderRound();
+    resizeIframe();
+    setTimeout(resizeIframe, 250);
+  });
+
+  if ('ResizeObserver' in window) {
+    let t;
+    new ResizeObserver(() => { clearTimeout(t); t = setTimeout(resizeIframe, 50); }).observe(document.querySelector('.container'));
+  }
+</script>
+
+</body>
+</html>
